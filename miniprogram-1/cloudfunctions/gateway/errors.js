@@ -38,6 +38,8 @@ const CANON = {
   TOO_LONG: { group: 'PARAM', msg: '内容太长了', retry: false },
   BAD_ENUM: { group: 'PARAM', msg: '选项不在允许范围内', retry: false },
   BAD_STUDENT_NO: { group: 'PARAM', msg: '学号看起来不对', retry: false },
+  // 邮箱账号名与学号对不上 → 这个邮箱地址不能再走邮箱认证，必须转人工审核
+  MAIL_MISMATCH: { group: 'PARAM', msg: '学校邮箱与学号对不上，邮箱认证不可用', retry: false },
   // ---- 资源 ----
   NOT_FOUND: { group: 'RES', msg: '内容不存在或已删除', retry: false },
   GONE: { group: 'RES', msg: '内容已失效', retry: false },

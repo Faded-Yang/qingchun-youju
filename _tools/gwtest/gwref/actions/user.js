@@ -19,6 +19,25 @@ function mailInDomains(email, domains) {
   return domains.some((d) => email.endsWith('@' + d) || email.endsWith('.' + d))
 }
 
+// 邮箱账号名与学号对不上 → 关掉这个地址的邮箱认证通道（与线上实现保持一致）
+const MAIL_MISMATCH_MSG = '这个学校邮箱的账号和你填的学号对不上，不能用于邮箱认证。请改用证件照片人工审核'
+const MAIL_BLOCK_MAX = 20
+
+function mailBlocked(user, email) {
+  const list = (user && user.mailBlocked) || []
+  return list.indexOf(String(email || '').toLowerCase()) >= 0
+}
+
+async function blockMail(openid, user, email) {
+  const addr = String(email || '').toLowerCase()
+  if (!addr) return
+  const list = ((user && user.mailBlocked) || []).slice()
+  if (list.indexOf(addr) >= 0) return
+  list.push(addr)
+  while (list.length > MAIL_BLOCK_MAX) list.shift()
+  await db.collection('users').doc(openid).update({ data: { mailBlocked: list } }).catch(() => {})
+}
+
 module.exports = {
   // 首次登录：查询或自动建档
   async login() {
@@ -79,12 +98,13 @@ module.exports = {
   // 发送教育邮箱验证码
   async sendEduCode(event) {
     const openid = getOpenId()
-    await ensureUser(openid)
+    const me = await ensureUser(openid)
     const mailer = require('../lib/mailer')
     if (!mailer.enabled()) throw bad('服务端还没有配置发信邮箱', 'NO_SMTP')
 
     const email = String(event.email || '').trim().toLowerCase()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw bad('邮箱格式不正确')
+    if (mailBlocked(me, email)) throw bad(MAIL_MISMATCH_MSG, 'MAIL_MISMATCH')
 
     // 按学校校验邮箱归属：配了域名的学校必须用它自己的域名
     const school = String(event.school || '').trim()
@@ -202,7 +222,13 @@ module.exports = {
       if (!hit) throw bad('邮箱验证码不正确', 'BAD_EDU_CODE')
       if (Date.now() - hit.createdAt > (cfg.CODE_TTL || 600000)) throw bad('验证码已过期，请重新获取', 'CODE_EXPIRED')
       const snMail = studentno.checkEmailMatch(studentNo, eduMail)
-      if (!snMail.ok) throw bad(snMail.msg, 'BAD_STUDENT_NO')
+      if (!snMail.ok) {
+        await db.collection('verify_codes').doc(hit._id)
+          .update({ data: { used: true, usedAt: Date.now(), mismatch: true } })
+          .catch(() => {})
+        await blockMail(openid, me, eduMail)
+        throw bad(MAIL_MISMATCH_MSG, 'MAIL_MISMATCH')
+      }
       await db.collection('verify_codes').doc(hit._id).update({ data: { used: true, usedAt: Date.now() } })
       way = 'edu'
       wayText = '邮箱认证'

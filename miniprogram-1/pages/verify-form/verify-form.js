@@ -45,6 +45,9 @@ Page({
     suffixText: 'edu.cn',
     countdown: 0,
 
+    // 邮箱账号看着是学号、但和当前学号不一致（提交前先提示，避免被硬拒一次）
+    mailMismatch: false,
+
     agreed: false,
     uploading: false,
     submitting: false,
@@ -110,7 +113,10 @@ Page({
 
   // ---------- 输入 ----------
   onName(e) { this.setData({ name: e.detail.value }) },
-  onStudentNo(e) { this.setData({ studentNo: e.detail.value }) },
+  onStudentNo(e) {
+    this.setData({ studentNo: e.detail.value })
+    this._recalcMailMismatch()
+  },
   // 填学校邮箱时顺手把学号带出来：
   // 很多学校的教育邮箱就是「学号@学校域名」，让用户再手打一遍纯属添乱，
   // 而且手打错了还会被服务端的「邮箱账号 ↔ 学号」交叉校验挡回来。
@@ -123,6 +129,7 @@ Page({
       if (/^\d{6,14}$/.test(local) || /^[a-z]{1,3}\d{6,}$/.test(local)) patch.studentNo = local
     }
     this.setData(patch)
+    this._recalcMailMismatch()
   },
   onEduCode(e) { this.setData({ eduCode: e.detail.value }) },
   toggleAgree() { this.setData({ agreed: !this.data.agreed }) },
@@ -247,6 +254,47 @@ Page({
     }, 1000)
   },
 
+  // 邮箱认证被关掉之后，主动把用户送到人工审核：
+  // 选中最常用的「学生证」，清掉已经无效的邮箱/验证码，并把页面滚到上传区。
+  _switchToManualReview(err) {
+    const list = this.data.wayList || []
+    const target = list.filter((w) => w.key === 'student-card')[0] || list.filter((w) => w.key !== 'edu')[0]
+    wx.showModal({
+      title: '这个邮箱不能用于认证',
+      content: (err && err.text ? err.text + '。' : '') + '\n\n邮箱账号和你填的学号对不上，可能有一处填错了。请改用证件照片人工审核，由管理员核对。',
+      confirmText: '去传证件',
+      cancelText: '先不改',
+      success: (r) => {
+        if (!r.confirm) return
+        this.setData({
+          way: target ? target.key : 'student-card',
+          wayName: target ? target.name : '学生证',
+          uploadHint: (target && UPLOAD_HINT[target.key]) || '',
+          eduCode: '',
+          mailMismatch: false
+        })
+      }
+    })
+  },
+
+  // 提交前的即时提示：邮箱账号看着是学号、但和当前学号不一致时先提醒，
+  // 免得用户点提交才被「邮箱认证已被关掉」撞一下。
+  _recalcMailMismatch() {
+    const email = String(this.data.eduMail || '').trim().toLowerCase()
+    const local = email.split('@')[0]
+    const sn = String(this.data.studentNo || '').trim()
+    let next = false
+    if (local && sn) {
+      const looksLikeNo = /^\d{6,14}$/.test(local) || /^[a-z]{1,3}\d{6,}$/.test(local)
+      if (looksLikeNo) {
+        const a = local
+        const b = sn.toLowerCase()
+        next = !(a === b || (a.length >= 6 && b.indexOf(a) >= 0) || (b.length >= 6 && a.indexOf(b) >= 0))
+      }
+    }
+    if (next !== this.data.mailMismatch) this.setData({ mailMismatch: next })
+  },
+
   clearTimer() {
     if (this._timer) {
       clearInterval(this._timer)
@@ -308,6 +356,14 @@ Page({
       // 文案唯一事实来源是 utils/error.js 的码表（原来这里有一张 11 条的私有 map，
       // 和码表重复维护，必然漏改）；这里只决定「怎么展示」。
       const err = error.AppError.from(e)
+
+      // 邮箱账号与学号对不上：这个地址的邮箱通道已经被服务端关掉了，
+      // 再试同一个邮箱没有意义 —— 直接把用户切到证件照片人工审核。
+      if (err.code === 'MAIL_MISMATCH') {
+        this._switchToManualReview(err)
+        return
+      }
+
       wx.showModal({
         title: '提交失败',
         content: err.hint ? err.text + '\n' + err.hint : err.text,

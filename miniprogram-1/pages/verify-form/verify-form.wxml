@@ -51,8 +51,14 @@
       <!-- 学号说明：只在邮箱方式下提示「邮箱账号可能就是学号」，
            证件方式下这句话没意义，反而增加噪音。 -->
       <view wx:if="{{way === 'edu'}}" class="vff-tip">
-        很多学校的教育邮箱就是「学号@学校域名」。填了邮箱后学号会自动带出来；
-        如果两个对不上，提交时会被挡回去。
+        很多学校的教育邮箱就是「学号@学校域名」。填了邮箱后学号会自动带出来。
+      </view>
+
+      <!-- 提交前就告诉用户后果：邮箱账号（看起来是学号）与学号不一致时，
+           这个邮箱会被服务端关掉邮箱认证，只能改走人工审核。 -->
+      <view wx:if="{{mailMismatch}}" class="vff-warn">
+        <view class="i i-x-c vff-warn-ico"></view>
+        <view class="vff-warn-tx">学校邮箱账号看起来就是学号，但和你填的学号不一致。邮箱认证会用不了，只能用证件照片人工审核。</view>
       </view>
 
       <view class="cell vff-row" hover-class="press" hover-start-time="0" bindtap="pickWay">

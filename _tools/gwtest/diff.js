@@ -231,6 +231,12 @@ function buildCases() {
     { action: 'mine', openid: A, data: { kind: 'join' } },
     { action: 'mine', openid: A, data: { kind: 'join', pageSize: 1 } },
 
+    // ---------- E：邮箱账号是学号、但填的学号不符 → 这个地址的邮箱认证被关 ----------
+    { action: 'login', openid: 'E' },
+    issueCode('E', '清华大学', '2021001@tsinghua.edu.cn'),
+    (s) => ({ action: 'verify', openid: 'E', data: { name: '钱七', school: '清华大学', studentNo: '2021999', eduMail: '2021001@tsinghua.edu.cn', eduCode: lastEduCode('E'), way: 'edu' }, note: '学号与邮箱账号不符 → MAIL_MISMATCH（转人工审核）' }),
+    issueCode('E', '清华大学', '2021001@tsinghua.edu.cn'), // 同一地址再发码：已被封，应直接拒
+
     // ---------- B 认证 + 报名 ----------
     { action: 'login', openid: B },
     { action: 'updateProfile', openid: B, data: { nick: '王五', gender: 2 } },

@@ -26,6 +26,45 @@ function mailInDomains(email, domains) {
   return domains.some((d) => email.endsWith('@' + d) || email.endsWith('.' + d))
 }
 
+// =============================================================
+// 「邮箱账号名 vs 学号不一致」→ 关掉这个地址的邮箱认证通道
+//
+// 规则（产品决定）：
+//   教育邮箱的账号名如果本身就是学号形态（20231001@x.edu.cn、b20231001@x.edu.cn），
+//   但它和用户填的学号对不上，说明两者至少有一个是错的，这个邮箱不能作为
+//   「本人身份」的证据。于是把**这个地址**记进用户的 mailBlocked：
+//     · 之后给它发码直接被拒（不让它白等邮件）
+//     · 提交时也会被拒
+//   用户只能改用证件照片人工审核 —— 那条路有管理员核对，不怕填错。
+//
+// 为什么只封「账号名是学号形态」的地址：
+//   很多学校的教育邮箱是姓名式（zhangsan@x.edu.cn），账号名本来就不等于学号，
+//   对它做比对会把大量真实学生误判，所以 lib/studentno.js 里只有识别出
+//   学号形态时才返回线索。
+//
+// 为什么用「封地址」而不是「只报个错」：
+//   只报错的话，用户把学号改成和邮箱一致就能过 —— 那等于邮箱账号成了学号的
+//   唯一事实来源，与他填的学号无关，等于没校验。封地址才能逼出人工审核。
+// =============================================================
+const MAIL_MISMATCH_MSG = '这个学校邮箱的账号和你填的学号对不上，不能用于邮箱认证。请改用证件照片人工审核'
+const MAIL_BLOCK_MAX = 20
+
+function mailBlocked(user, email) {
+  const list = (user && user.mailBlocked) || []
+  return list.indexOf(String(email || '').toLowerCase()) >= 0
+}
+
+// 记一次封禁（幂等；同一个用户最多记 20 个地址，避免字段无限增长）
+async function blockMail(openid, user, email) {
+  const addr = String(email || '').toLowerCase()
+  if (!addr) return
+  const list = ((user && user.mailBlocked) || []).slice()
+  if (list.indexOf(addr) >= 0) return
+  list.push(addr)
+  while (list.length > MAIL_BLOCK_MAX) list.shift()
+  await db.collection('users').doc(openid).update({ data: { mailBlocked: list } }).catch(() => {})
+}
+
 module.exports = {
   // 首次登录：查询或自动建档。
   // 返回的是 auth 中间件**建档时读到的那份** doc（更新 lastLoginAt 之前），
@@ -87,6 +126,11 @@ module.exports = {
 
     const email = String(p.email || '').trim().toLowerCase()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw bad('邮箱格式不正确')
+
+    // 这个地址如果之前「账号名与学号对不上」被记过，就直接不给它发码 ——
+    // 邮箱认证这条路对它是关闭的，只能走证件照片人工审核。
+    // 放在发码这一步而不是只在提交时挡，是为了不让用户白等一封邮件。
+    if (mailBlocked(ctx.user, email)) throw bad(MAIL_MISMATCH_MSG, 'MAIL_MISMATCH')
 
     // 按学校校验邮箱归属：配了域名的学校必须用它自己的域名
     const school = String(p.school || '').trim()
@@ -206,10 +250,18 @@ module.exports = {
       if (Date.now() - hit.createdAt > (cfg.CODE_TTL || 600000)) throw bad('验证码已过期，请重新获取', 'CODE_EXPIRED')
 
       // 邮箱账号名若就是学号形态（20230101@x.edu.cn / b20230101@x.edu.cn），
-      // 要求和填的学号对得上 —— 这是整套校验里最可靠、又完全免费的一条信号。
-      // ⚠ 必须放在「标记验证码已用」之前：否则用户校验失败还得重新收一次验证码。
+      // 要求和填的学号对得上。对不上 = 这个地址不能当「本人身份」的证据：
+      //   ① 消耗掉这枚验证码（失败也消耗，避免同一枚码被反复试探）
+      //   ② 把这个地址记进 mailBlocked —— 之后给它发码、用它提交都会被拒
+      //   ③ 抛 MAIL_MISMATCH，前端直接切到证件照片人工审核
       const snMail = studentno.checkEmailMatch(studentNo, eduMail)
-      if (!snMail.ok) throw bad(snMail.msg, 'BAD_STUDENT_NO')
+      if (!snMail.ok) {
+        await db.collection('verify_codes').doc(hit._id)
+          .update({ data: { used: true, usedAt: Date.now(), mismatch: true } })
+          .catch(() => {})
+        await blockMail(openid, me, eduMail)
+        throw bad(MAIL_MISMATCH_MSG, 'MAIL_MISMATCH')
+      }
 
       await db.collection('verify_codes').doc(hit._id).update({ data: { used: true, usedAt: Date.now() } })
       way = 'edu'
