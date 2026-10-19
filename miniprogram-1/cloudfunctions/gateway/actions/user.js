@@ -46,7 +46,7 @@ function mailInDomains(email, domains) {
 //   只报错的话，用户把学号改成和邮箱一致就能过 —— 那等于邮箱账号成了学号的
 //   唯一事实来源，与他填的学号无关，等于没校验。封地址才能逼出人工审核。
 // =============================================================
-const MAIL_MISMATCH_MSG = '这个学校邮箱的账号和你填的学号对不上，不能用于邮箱认证。请改用证件照片人工审核'
+const MAIL_MISMATCH_MSG = '该邮箱不可用，请使用人工审核通道'
 const MAIL_BLOCK_MAX = 20
 
 function mailBlocked(user, email) {

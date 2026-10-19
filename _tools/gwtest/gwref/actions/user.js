@@ -20,7 +20,7 @@ function mailInDomains(email, domains) {
 }
 
 // 邮箱账号名与学号对不上 → 关掉这个地址的邮箱认证通道（与线上实现保持一致）
-const MAIL_MISMATCH_MSG = '这个学校邮箱的账号和你填的学号对不上，不能用于邮箱认证。请改用证件照片人工审核'
+const MAIL_MISMATCH_MSG = '该邮箱不可用，请使用人工审核通道'
 const MAIL_BLOCK_MAX = 20
 
 function mailBlocked(user, email) {

@@ -260,10 +260,10 @@ Page({
     const list = this.data.wayList || []
     const target = list.filter((w) => w.key === 'student-card')[0] || list.filter((w) => w.key !== 'edu')[0]
     wx.showModal({
-      title: '这个邮箱不能用于认证',
-      content: (err && err.text ? err.text + '。' : '') + '\n\n邮箱账号和你填的学号对不上，可能有一处填错了。请改用证件照片人工审核，由管理员核对。',
+      title: '该邮箱不可用',
+      content: '请使用人工审核通道',
       confirmText: '去传证件',
-      cancelText: '先不改',
+      cancelText: '取消',
       success: (r) => {
         if (!r.confirm) return
         this.setData({

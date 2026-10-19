@@ -150,14 +150,6 @@
   line-height: var(--t-footnote-lh);
 }
 
-/* 行下的说明文案：footnote 级、--c-label-2，和列表同左右缩进 */
-.vff-tip {
-  margin: var(--s-8) var(--s-16) 0;
-  font-size: var(--t-footnote-size);
-  line-height: var(--t-footnote-lh);
-  color: var(--c-label-2);
-}
-
 .vff-bar-in {
   flex: 1;
   display: flex;
