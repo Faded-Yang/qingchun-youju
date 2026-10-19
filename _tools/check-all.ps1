@@ -12,6 +12,7 @@
 #   2. check-wxif.js              wx:elif/wx:else 邻接 + 标签闭合
 #   3. check-wxml.js              事件绑定 / usingComponents 路径 / 图标 mask / --md- 残留
 #   4. miniprogram-1/_tools/check-services.js  services↔actions、错误码表对账
+#      miniprogram-1/_tools/check-studentno.js 学号校验单测（纯函数，误伤成本高）
 #   5. node --check               全部 .js 的语法（含 cloudfunctions，排除 node_modules）
 #
 # ⚠ 编码坑（本项目踩过）：
@@ -74,7 +75,8 @@ $checks = @(
   @{ Name = 'check-classes.js'; File = (Join-Path $ToolsDir 'check-classes.js'); Note = '静态 class 是否有样式定义' },
   @{ Name = 'check-wxif.js';    File = (Join-Path $ToolsDir 'check-wxif.js');    Note = 'wx:if 邻接 + 标签闭合' },
   @{ Name = 'check-wxml.js';    File = (Join-Path $ToolsDir 'check-wxml.js');    Note = '事件绑定 / 组件路径 / 图标 mask / --md- 残留' },
-  @{ Name = 'check-services.js';File = (Join-Path $Mp1Dir '_tools\check-services.js'); Note = 'services↔actions / 错误码对账' }
+  @{ Name = 'check-services.js';File = (Join-Path $Mp1Dir '_tools\check-services.js'); Note = 'services↔actions / 错误码对账' },
+  @{ Name = 'check-studentno.js'; File = (Join-Path $Mp1Dir '_tools\check-studentno.js'); Note = '学号校验纯函数单测（误伤成本最高的一段逻辑）' }
 )
 
 foreach ($c in $checks) {

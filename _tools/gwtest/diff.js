@@ -163,6 +163,11 @@ function buildCases() {
     { action: 'verify', openid: A, data: { name: '1234', school: '清华大学', studentNo: '2021001' }, note: '纯数字姓名' },
     { action: 'verify', openid: A, data: { name: '李四', school: '清华', studentNo: '2021001' }, note: '学校名过短' },
     { action: 'verify', openid: A, data: { name: '李四', school: '清华大学', studentNo: '123' }, note: '学号过短' },
+    // 学号形态校验（lib/studentno.js）：不做「全学校正则表」，只挡一眼假的 + 与邮箱账号核对
+    { action: 'verify', openid: A, data: { name: '李四', school: '清华大学', studentNo: '2026test' }, note: '占位学号 → BAD_STUDENT_NO' },
+    { action: 'verify', openid: A, data: { name: '李四', school: '清华大学', studentNo: '2021-001#' }, note: '含非法字符 → BAD_STUDENT_NO' },
+    { action: 'verify', openid: A, data: { name: '李四', school: '清华大学', studentNo: '88888888' }, note: '全同一字符 → BAD_STUDENT_NO' },
+    { action: 'verify', openid: A, data: { name: '李四', school: '清华大学', studentNo: '2O21OO1' }, note: '字母 O 冒充 0 但形态合法 → 放行到下一步' },
     { action: 'verify', openid: A, data: { name: '李四', school: '清华大学', studentNo: '2021001', way: 'chsi' }, note: '选了证件但没传照片 → NEED_EVIDENCE' },
     { action: 'verify', openid: A, data: { name: '李四', school: '清华大学', studentNo: '2021001', way: 'bogus' }, note: '非法方式 → BAD_WAY' },
     { action: 'verify', openid: A, data: { name: '李四', school: '清华大学', studentNo: '2021001', way: 'chsi', verifyPhoto: 'http://p.png' }, note: '证件路径 → pending，写 verifies' },

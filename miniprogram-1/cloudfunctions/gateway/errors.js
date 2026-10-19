@@ -37,6 +37,7 @@ const CANON = {
   BAD_PARAM: { group: 'PARAM', msg: '参数不对', retry: false },
   TOO_LONG: { group: 'PARAM', msg: '内容太长了', retry: false },
   BAD_ENUM: { group: 'PARAM', msg: '选项不在允许范围内', retry: false },
+  BAD_STUDENT_NO: { group: 'PARAM', msg: '学号看起来不对', retry: false },
   // ---- 资源 ----
   NOT_FOUND: { group: 'RES', msg: '内容不存在或已删除', retry: false },
   GONE: { group: 'RES', msg: '内容已失效', retry: false },

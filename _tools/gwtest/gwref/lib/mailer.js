@@ -35,14 +35,14 @@ async function sendCode(to, code, minutes) {
   const s = smtp()
   const from = s.from || s.user
   await t.sendMail({
-    from: '"校园组局" <' + from + '>',
+    from: '"青春有局" <' + from + '>',
     to,
-    subject: '【校园组局】教育邮箱验证码',
+    subject: '【青春有局】校园邮箱验证码',
     text: '你的验证码是 ' + code + '，' + minutes + ' 分钟内有效。如果不是你本人操作，请忽略这封邮件。',
     html:
       '<div style="font-family:-apple-system,BlinkMacSystemFont,\'PingFang SC\',sans-serif">' +
       '<p>你的验证码是</p>' +
-      '<p style="font-size:26px;font-weight:700;letter-spacing:4px;color:#007AFF">' + code + '</p>' +
+      '<p style="font-size:26px;font-weight:700;letter-spacing:4px;color:#5856D6">' + code + '</p>' +
       '<p style="color:#888;font-size:13px">' + minutes + ' 分钟内有效。如果不是你本人操作，请忽略这封邮件。</p>' +
       '</div>'
   })

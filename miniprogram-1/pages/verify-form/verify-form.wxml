@@ -48,6 +48,13 @@
         </view>
       </view>
 
+      <!-- 学号说明：只在邮箱方式下提示「邮箱账号可能就是学号」，
+           证件方式下这句话没意义，反而增加噪音。 -->
+      <view wx:if="{{way === 'edu'}}" class="vff-tip">
+        很多学校的教育邮箱就是「学号@学校域名」。填了邮箱后学号会自动带出来；
+        如果两个对不上，提交时会被挡回去。
+      </view>
+
       <view class="cell vff-row" hover-class="press" hover-start-time="0" bindtap="pickWay">
         <view class="cell-label">认证方式</view>
         <view class="cell-val {{way ? '' : 'vff-ph'}}">{{wayName || '请选择'}}</view>

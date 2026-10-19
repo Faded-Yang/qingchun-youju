@@ -111,7 +111,19 @@ Page({
   // ---------- 输入 ----------
   onName(e) { this.setData({ name: e.detail.value }) },
   onStudentNo(e) { this.setData({ studentNo: e.detail.value }) },
-  onEduMail(e) { this.setData({ eduMail: e.detail.value }) },
+  // 填学校邮箱时顺手把学号带出来：
+  // 很多学校的教育邮箱就是「学号@学校域名」，让用户再手打一遍纯属添乱，
+  // 而且手打错了还会被服务端的「邮箱账号 ↔ 学号」交叉校验挡回来。
+  // 只在「学号还是空的」时候回填，不覆盖用户自己填过的值。
+  onEduMail(e) {
+    const email = String(e.detail.value || '')
+    const patch = { eduMail: email }
+    if (!String(this.data.studentNo || '').trim()) {
+      const local = email.split('@')[0].toLowerCase()
+      if (/^\d{6,14}$/.test(local) || /^[a-z]{1,3}\d{6,}$/.test(local)) patch.studentNo = local
+    }
+    this.setData(patch)
+  },
   onEduCode(e) { this.setData({ eduCode: e.detail.value }) },
   toggleAgree() { this.setData({ agreed: !this.data.agreed }) },
 

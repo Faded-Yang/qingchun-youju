@@ -54,6 +54,7 @@ const CODES = {
   BAD_EDU_CODE: { text: '邮箱验证码不正确', hint: '检查验证码有没有输错' },
   CODE_EXPIRED: { text: '验证码已过期，请重新获取', hint: '重新点「发送验证码」' },
   BAD_WAY: { text: '请选择认证方式', hint: '' },
+  BAD_STUDENT_NO: { text: '学号看起来不对', hint: '对照学生证填写完整学号；若学校邮箱账号是学号，直接填那一串' },
   NEED_EVIDENCE: { text: '请上传证件照片', hint: '' },
 
   // ---- 组局（actions/activity.js）----

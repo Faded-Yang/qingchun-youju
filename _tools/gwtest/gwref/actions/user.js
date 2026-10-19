@@ -1,5 +1,6 @@
 // 用户 / 认证 / 资料
 const { db, _, cfg, getOpenId, ensureUser, getUser, reportSubs, schoolIncr, withColl, upsertVerification, deriveVerify } = require('../lib/common')
+const studentno = require('../lib/studentno')
 
 function bad(msg, code) {
   return Object.assign(new Error(msg), { code: code || 'BAD_PARAM' })
@@ -143,7 +144,7 @@ module.exports = {
     const name = String(event.name || '').trim().slice(0, 20)
     const school = String(event.school || '').trim().slice(0, 40)
     const major = String(event.major || '').trim().slice(0, 30)
-    const studentNo = String(event.studentNo || '').trim().slice(0, 30)
+    const studentNo = studentno.normalize(event.studentNo).slice(0, 30)
     const code = String(event.code || '').trim().slice(0, 40)
     const photo = String(event.verifyPhoto || '').trim()
     const eduMail = String(event.eduMail || '').trim().toLowerCase()
@@ -154,6 +155,8 @@ module.exports = {
     if (!NAME_RE.test(name) || /^\d+$/.test(name)) throw bad('姓名格式看起来不对，请填真实姓名')
     if (school.length < 4) throw bad('请填写学校全称（至少 4 个字）')
     if (studentNo.length < 4) throw bad('学号至少 4 位')
+    const snShape = studentno.checkShape(school, studentNo, cfg.EDU_STUDENT_NO)
+    if (!snShape.ok) throw bad(snShape.msg, 'BAD_STUDENT_NO')
 
     // ---- 同一学校 + 同一学号只能被一个账号认证，防止一个学号刷多个号 ----
     const dupSnap = await db
@@ -198,6 +201,8 @@ module.exports = {
       const hit = (snap.data || [])[0]
       if (!hit) throw bad('邮箱验证码不正确', 'BAD_EDU_CODE')
       if (Date.now() - hit.createdAt > (cfg.CODE_TTL || 600000)) throw bad('验证码已过期，请重新获取', 'CODE_EXPIRED')
+      const snMail = studentno.checkEmailMatch(studentNo, eduMail)
+      if (!snMail.ok) throw bad(snMail.msg, 'BAD_STUDENT_NO')
       await db.collection('verify_codes').doc(hit._id).update({ data: { used: true, usedAt: Date.now() } })
       way = 'edu'
       wayText = '邮箱认证'

@@ -8,6 +8,7 @@
 // 否则就给这两条路径凭空加了一次写库（见 middleware/auth.js 顶部说明）。
 // =============================================================
 const { db, cfg, withColl } = require('../lib/db')
+const studentno = require('../lib/studentno')
 const { getUser, upsertVerification, deriveVerify, schoolIncr } = require('../lib/user')
 const { reportSubs } = require('../lib/notify')
 const { bad } = require('../errors')
@@ -143,7 +144,8 @@ module.exports = {
     const name = String(p.name || '').trim().slice(0, 20)
     const school = String(p.school || '').trim().slice(0, 40)
     const major = String(p.major || '').trim().slice(0, 30)
-    const studentNo = String(p.studentNo || '').trim().slice(0, 30)
+    // normalize：去空白、全角转半角、去掉 2023-1001 / 2023 1001 里的分隔符
+    const studentNo = studentno.normalize(p.studentNo).slice(0, 30)
     const code = String(p.code || '').trim().slice(0, 40)
     const photo = String(p.verifyPhoto || '').trim()
     const eduMail = String(p.eduMail || '').trim().toLowerCase()
@@ -154,6 +156,10 @@ module.exports = {
     if (!NAME_RE.test(name) || /^\d+$/.test(name)) throw bad('姓名格式看起来不对，请填真实姓名')
     if (school.length < 4) throw bad('请填写学校全称（至少 4 个字）')
     if (studentNo.length < 4) throw bad('学号至少 4 位')
+
+    // 学号形态 + 本校规则（可选表）。为什么不做「全部学校的正则表」见 lib/studentno.js 顶部。
+    const snShape = studentno.checkShape(school, studentNo, cfg.EDU_STUDENT_NO)
+    if (!snShape.ok) throw bad(snShape.msg, 'BAD_STUDENT_NO')
 
     // ---- 同一学校 + 同一学号只能被一个账号认证，防止一个学号刷多个号 ----
     const dupSnap = await db
@@ -198,6 +204,13 @@ module.exports = {
       const hit = (snap.data || [])[0]
       if (!hit) throw bad('邮箱验证码不正确', 'BAD_EDU_CODE')
       if (Date.now() - hit.createdAt > (cfg.CODE_TTL || 600000)) throw bad('验证码已过期，请重新获取', 'CODE_EXPIRED')
+
+      // 邮箱账号名若就是学号形态（20230101@x.edu.cn / b20230101@x.edu.cn），
+      // 要求和填的学号对得上 —— 这是整套校验里最可靠、又完全免费的一条信号。
+      // ⚠ 必须放在「标记验证码已用」之前：否则用户校验失败还得重新收一次验证码。
+      const snMail = studentno.checkEmailMatch(studentNo, eduMail)
+      if (!snMail.ok) throw bad(snMail.msg, 'BAD_STUDENT_NO')
+
       await db.collection('verify_codes').doc(hit._id).update({ data: { used: true, usedAt: Date.now() } })
       way = 'edu'
       wayText = '邮箱认证'
