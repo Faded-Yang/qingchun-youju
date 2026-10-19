@@ -281,6 +281,15 @@
    并在 button::after 上画了一圈 1px 描边 + 200% 尺寸 + scale(.5)，
    会盖掉 .btn 的 10dp 圆角矩形。这里按页面类名提权重置这颗按钮的伪元素。
    ⚠ 这条 ::after 是「原生按钮重置」，不是分隔线 —— 分隔线一律走 ::before。 */
+/* 危险操作的纯文字形态：不占色块，只把文字染红 —— 底部栏的主次才分得开 */
+.dt-text-danger {
+  background: transparent;
+  color: var(--c-danger);
+  padding: 0 var(--s-16);
+  flex: none;
+}
+.dt-text-danger:active { opacity: 0.5; }
+
 button.dt-share { border-radius: var(--r-m); }
 button.dt-share::after {
   width: auto;

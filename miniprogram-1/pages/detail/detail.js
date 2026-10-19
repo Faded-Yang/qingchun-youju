@@ -101,7 +101,8 @@ Page({
     if (act.status === 'matched') { statusText = '已满员 · 组队成功'; statusCls = 'tag-green' }
     else if (act.status === 'cancelled') { statusText = '已取消'; statusCls = 'tag-gray' }
     else if (act.status === 'done') { statusText = '已结束'; statusCls = 'tag-gray' }
-    else if (act.startTime <= now) { statusText = '已开始'; statusCls = 'tag-blue' }
+    // 中性/过去态用灰，蓝色留给真正需要动作的提示（与列表页同一口径）
+  else if (act.startTime <= now) { statusText = '已开始'; statusCls = 'tag-gray' }
 
     const costText = act.cost && act.cost.mode === 'aa' ? '费用 AA 均摊'
       : act.cost && act.cost.mode === 'fixed' ? `费用 ¥${act.cost.amount || 0} / 人`

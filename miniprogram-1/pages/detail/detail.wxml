@@ -150,19 +150,19 @@
 
         <!-- 发起人 / 已报名的同学：都给分享入口，方便拉人凑局 -->
         <block wx:elif="{{mine || joined}}">
-          <button class="btn btn-ghost dt-btn dt-share" open-type="share" hover-class="press" hover-start-time="0">
+          <button class="btn btn-primary dt-btn dt-share" open-type="share" hover-class="press" hover-start-time="0">
             <view class="i i-share dt-btn-ico"></view>{{mine ? '分享拉人' : '邀请同学'}}
           </button>
           <view
             wx:if="{{mine}}"
-            class="btn btn-danger-ghost dt-btn {{canCancel ? '' : 'disabled'}}"
+            class="btn dt-btn dt-text-danger {{canCancel ? '' : 'disabled'}}"
             hover-class="press"
             hover-start-time="0"
             bindtap="cancel"
           >取消组局</view>
           <view
             wx:elif="{{canLeave}}"
-            class="btn btn-danger-ghost dt-btn"
+            class="btn dt-btn dt-text-danger"
             hover-class="press"
             hover-start-time="0"
             bindtap="leave"

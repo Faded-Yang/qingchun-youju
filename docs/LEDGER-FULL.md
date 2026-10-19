@@ -232,3 +232,22 @@
   （按下应变"加深强调色"而非变灰）、`verify` 页把云端失败渲染成「未认证」
   （会让已认证用户重提材料）。色值镜像 `m3color.js` → `platform-color.js`（v4 值）
 - **2026-10-19** · 13 页串行截图复核通过；写 `docs/HANDOFF.md` 交接文档
+
+### 2026-10-19 · UI v5 重构轮（本轮新增，已验证）
+
+- **`simulator_open_page` 之后直接截图会拍到「纯空白帧」**（页面已存在但还没渲染）。
+  本轮 12 页里有 4~8 页拍到空白，而 `node --check` 与 check-all 全绿 —— 会误判成「样式/模板坏了」。
+  **正确姿势**：截图前后各查一次 `automation_runtime_info --action currentPage`，route 不一致就丢弃重拍，
+  最多 4 次。`_tools/shots.ps1` 已内置这个守卫。
+- **改了自定义组件的 wxml/wxss 之后，所有非 tab 页会渲染成纯空白**，且 JS 语法检查全过。
+  必须 `close_project_window` + `open_project_window` 硬重载（旧台账只提了「组件模板不重编」，
+  本轮实测：症状不是样式错乱，而是**整页空白**）。
+- **M3 兼容桥（`--md-*`）已彻底删除**：`styles/base.wxss` 原来有 145 行映射块，
+  把它删掉后 `components/navigation-bar/navigation-bar.wxss` 与 `privacy-popup` 会**直接失效**
+  （它们自己也在用 --md-）。迁移时必须把使用方一起改，顺序：先迁使用方 → 再删桥。
+- **导航栏高度曾被「至少 64dp（Material AppBar）」的下限顶住**，比微信原生高约 20px，
+  整页看起来「不像小程序」。微信正确的做法就是拿胶囊位置反推（约 44~46px），没有下限。
+- **`.i-chev` 的 mask viewBox 是 24×24，箭头只占 27%×54%**，所以 7×12dp 的盒子渲染出来只有 ~2×6dp，
+  看上去像几个小点。改成紧帖 viewBox（`0 0 7 12`）后才真的按 7×12dp 渲染。
+- **截图分辨率本轮是 330×711**（开发者工具窗口较小），看细节必须 `_tools/zoom.py` 放大 3.2 倍再判。
+

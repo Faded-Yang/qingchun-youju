@@ -19,7 +19,10 @@
   display: flex;
   align-items: center;
   height: 72rpx;
+  /* 右侧胶囊由微信绘制，nav-right 只用 padding 给它让位；
+     这里再留 8rpx，否则切换按钮会贴着胶囊边框。 */
   padding: 0 var(--s-8);
+  margin-right: var(--s-8);
   color: var(--c-accent);
 }
 .hf-scope-ico { width: 30rpx; height: 30rpx; margin-right: var(--s-4); }
