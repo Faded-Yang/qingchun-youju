@@ -1,0 +1,111 @@
+/* =============================================================
+   消息通知 · Apple 系 v4
+   -------------------------------------------------------------
+   依据：_research/PAGE-PLAN.md（messages 行）
+   · 列表 = list-item variant="thumb"（24dp 类型图标 + 标题 + 内容 + 时间）
+   · 未读 = 左侧小圆点（--c-accent，6dp = --comp-badge-dot），
+     点在行的左侧留白里，**行内容不位移**（iOS 邮件的做法）
+   · 顶部「全部已读」= 纯文字按钮 .btn-text
+   · 空态 = empty-state
+   原来的 M3 卡片（一卡一阴影 + 40dp container 配对色方块）整块删除。
+   页面底继承 page 的 --c-bg-grouped。
+
+   ⚠ 覆盖 .list-group 已有属性时选择器写两个类：app.wxss 与页面 wxss 的
+   注入顺序在小程序里没有保证，同权重谁赢是运气，提一级权重才稳。
+   ============================================================= */
+
+.msg-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-8);
+  padding: var(--s-8) var(--s-16);
+}
+.msg-head-l {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-lh);
+  letter-spacing: var(--t-footnote-tracking);
+  color: var(--c-label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 纯文字按钮：文字右边界与左边的说明文字对齐（.btn-text 自带左右内边距，
+   这里归零，靠 .btn-sm 的 36dp 高度撑住点击热区） */
+.btn.msg-readall { flex: none; padding: 0; }
+
+.msg-scroll {
+  flex: 1;
+  min-height: 0;
+}
+
+.list-group.msg-group { margin-top: var(--s-4); }
+
+/* 行容器：只负责「相对定位 + 色调变量」，几何全在 list-item */
+.msg-item { position: relative; }
+
+/* 未读圆点：画在左侧留白里（--s-8 = 16rpx），12rpx 宽，
+   行内容不动 —— 和 iOS 邮件一致。放 ::before，
+   ::after 是项目统一的状态层（.sl）的位置。 */
+.msg-item-unread::before {
+  content: '';
+  position: absolute;
+  left: var(--s-8);
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--comp-badge-dot);
+  height: var(--comp-badge-dot);
+  border-radius: var(--r-full);
+  background: var(--c-accent);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ---------- 类型色调 ----------
+   list-item 的 .li-thumb 读 --cat / --cat-tint；这里给出**另一组名字**
+   （--msg-tone / --msg-tone-tint）并在下面的双类选择器里用掉它。
+   为什么不直接用 --cat：组件为了渲染图标必须收到 cat="other"，
+   而 .cat-other 会把这组变量定义在 .li-thumb 自己身上，
+   把我们从行容器继承下去的值顶掉。换一组名字就绕开了这件事。 */
+.msg-tone-success { --msg-tone: var(--c-success); --msg-tone-tint: var(--c-success-tint); }
+.msg-tone-info    { --msg-tone: var(--c-info);    --msg-tone-tint: var(--c-info-tint); }
+.msg-tone-warning { --msg-tone: var(--c-warning); --msg-tone-tint: var(--c-warning-tint); }
+.msg-tone-danger  { --msg-tone: var(--c-danger);  --msg-tone-tint: var(--c-danger-tint); }
+.msg-tone-gray    { --msg-tone: var(--c-label-2); --msg-tone-tint: var(--c-fill-2); }
+
+/* 双类选择器（0,2,0）压过组件里的 .li-thumb（0,1,0）与 .cat-other。
+   兜底值保证万一变量没继承进来，磁贴退回中性填充而不是变透明。 */
+.msg-item .li-thumb {
+  background: var(--msg-tone-tint, var(--c-fill-2));
+  color: var(--msg-tone, var(--c-label-2));
+}
+/* 未读标题加粗（Apple 的未读就是「圆点 + 加粗」，不改底色） */
+.msg-item-unread .li-title { font-weight: var(--t-headline-weight); }
+
+/* ---------- 骨架屏（形状对齐 list-item 的 thumb 行） ---------- */
+.cell.sk-row { min-height: var(--h-row-tall); }
+.sk-thumb {
+  flex: none;
+  width: var(--comp-icon);
+  height: var(--comp-icon);
+  margin-right: var(--s-16);
+  border-radius: var(--r-s);
+}
+.sk-lines { flex: 1; min-width: 0; }
+.sk-line {
+  height: var(--s-12);
+  border-radius: var(--r-xs);
+}
+.sk-line-2 {
+  margin-top: var(--s-8);
+  height: var(--s-8);
+  width: 70%;
+}
+.sk-line-3 {
+  margin-top: var(--s-8);
+  height: var(--s-8);
+  width: 30%;
+}

@@ -1,0 +1,11 @@
+<!-- 封面 / 头像磁贴。
+     三种内容按优先级：src 图片 > text 首字 > icon。
+     圆角规则：方形一律 10rpx（--r-s），round 才用 --r-full。 -->
+<view
+  class="mt {{round ? 'mt-round' : ''}} {{cat ? 'cat-' + cat : ''}} {{extClass}}"
+  style="{{sizeStyle}}"
+>
+  <image wx:if="{{src}}" class="mt-img" src="{{src}}" mode="aspectFill" />
+  <view wx:elif="{{char}}" class="mt-txt">{{char}}</view>
+  <view wx:elif="{{icon}}" class="i {{icon}} mt-ico"></view>
+</view>

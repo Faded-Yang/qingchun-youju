@@ -1,0 +1,179 @@
+/* =============================================================
+   提交认证材料 · Apple 系 v4
+   -------------------------------------------------------------
+   表单 = iOS 分组内嵌列表（.list-group + .cell）+ 输入框（.tf）：
+     输入框底 --c-fill-2、圆角 --r-m(10dp)、高 --h-field(44dp)，
+     聚焦时底色不变、加 2rpx(--comp-focus-ring) 强调色描边。
+   已删除：M3 Filled Text Field 的「上圆角 + 底部激活指示条 + 填充块」、
+   .vff-card 叠卡、M3 全圆角胶囊按钮。
+   底部操作栏 = blocks/action-bar（--safe-b 由页面根节点注入，绝不退回 env()）。
+   ============================================================= */
+
+/* ---------- 法律提示 ---------- */
+.vff-legal {
+  padding: var(--s-16) var(--s-16) 0;
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-lh);
+  letter-spacing: var(--t-footnote-tracking);
+  color: var(--c-label-2);
+}
+
+/* ---------- 表单行 ---------- */
+/* .cell 已给 flex / 内边距 / 最小高 / 按下态（--c-fill-2），这里只补纵向呼吸 */
+.cell.vff-row {
+  padding-top: var(--s-12);
+  padding-bottom: var(--s-12);
+}
+.vff-chev { margin-left: var(--s-8); }
+
+/* 行内输入框：底 --c-fill-2 + --r-m 圆角（几何全在 components.wxss 的 .tf） */
+.tf.vff-tf {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--s-12);
+}
+.tf.vff-tf .vff-input { text-align: right; }
+.vff-ph { color: var(--c-placeholder); }
+
+/* ---------- 组下方的一句注释 ---------- */
+.vff-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-8);
+  margin: var(--s-8) var(--s-16) 0;
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-lh);
+  letter-spacing: var(--t-footnote-tracking);
+  color: var(--c-label-2);
+}
+.vff-note-tx { flex: 1; min-width: 0; }
+.vff-note-ico {
+  margin-top: var(--s-4);
+  color: var(--c-label-3);
+}
+
+/* ---------- 照片 ---------- */
+.list-group.vff-photo-group { padding: var(--s-16); }
+
+.vff-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--s-40) * 3);
+  border-radius: var(--r-m);
+  background: var(--c-fill-2);
+}
+.vff-add-ico { color: var(--c-label-2); }
+.vff-add-tx {
+  margin-top: var(--s-8);
+  font-size: var(--t-subhead-size);
+  line-height: var(--t-subhead-lh);
+  letter-spacing: var(--t-subhead-tracking);
+  color: var(--c-label-2);
+}
+
+.vff-photo-wrap { position: relative; }
+.vff-photo {
+  width: 100%;
+  height: calc(var(--s-40) * 4);
+  border-radius: var(--r-m);
+  background: var(--c-fill-2);
+}
+.vff-photo-del {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: var(--comp-icon);
+  height: var(--comp-icon);
+  border-radius: var(--r-full);
+  background: var(--c-danger);
+  color: var(--c-on-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vff-photo-del-ico {
+  width: var(--comp-icon-s);
+  height: var(--comp-icon-s);
+}
+.vff-ok {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  padding-top: var(--s-12);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-lh);
+  color: var(--c-success);
+}
+.vff-ok-ico { color: var(--c-success); }
+.vff-hint {
+  padding-top: var(--s-8);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-lh);
+  letter-spacing: var(--t-footnote-tracking);
+  color: var(--c-label-2);
+}
+
+/* ---------- 获取验证码：tonal 小按钮（倒计时中只是变安静，仍然可点） ---------- */
+.vff-code {
+  flex: none;
+  margin-left: var(--s-8);
+}
+.btn-ghost.vff-code-off {
+  background: var(--c-fill);
+  color: var(--c-label-3);
+}
+
+/* ---------- 底部操作栏 ---------- */
+.vff-bar-in {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-8);
+}
+.vff-submit { width: 100%; }
+
+.vff-agree {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-8);
+}
+/* iOS 勾选框：方框 + 强调色实心；命中区靠整行，不动 .sl 的 ::after */
+.vff-check {
+  flex: none;
+  width: var(--comp-icon);
+  height: var(--comp-icon);
+  margin-top: calc(var(--r-hairline) * 2);
+  border-radius: var(--r-xs);
+  border: var(--comp-focus-ring) solid var(--c-label-3);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--dur-fast) var(--ease),
+              border-color var(--dur-fast) var(--ease);
+}
+.vff-check-on {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+}
+.vff-check-ico {
+  width: var(--comp-icon-s);
+  height: var(--comp-icon-s);
+  color: var(--c-on-accent);
+}
+.vff-agree-tx {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-lh);
+  letter-spacing: var(--t-footnote-tracking);
+  color: var(--c-label-2);
+}
+.vff-link { color: var(--c-accent); }
+
+/* ---------- 底部留白：让内容能滚到操作栏上方 ---------- */
+.vff-space {
+  height: calc(var(--h-tabbar) + var(--safe-b, 0px) + var(--h-button) + var(--s-24));
+}

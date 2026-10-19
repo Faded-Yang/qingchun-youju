@@ -1,0 +1,128 @@
+﻿/* ==== M3 色彩角色 · 2021 规格 · 种子色 #0B57D0 ==== */
+page {
+  --md-sys-color-background: #faf8ff;
+  --md-sys-color-on-background: #1a1b21;
+  --md-sys-color-surface: #faf8ff;
+  --md-sys-color-surface-dim: #dad9e0;
+  --md-sys-color-surface-bright: #faf8ff;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f4f3fa;
+  --md-sys-color-surface-container: #eeedf4;
+  --md-sys-color-surface-container-high: #e8e7ef;
+  --md-sys-color-surface-container-highest: #e2e2e9;
+  --md-sys-color-on-surface: #1a1b21;
+  --md-sys-color-surface-variant: #e1e2ec;
+  --md-sys-color-on-surface-variant: #45464f;
+  --md-sys-color-inverse-surface: #2f3036;
+  --md-sys-color-inverse-on-surface: #f1f0f7;
+  --md-sys-color-outline: #757780;
+  --md-sys-color-outline-variant: #c5c6d0;
+  --md-sys-color-shadow: #000000;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-surface-tint: #495d92;
+  --md-sys-color-primary: #495d92;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #dae2ff;
+  --md-sys-color-on-primary-container: #304578;
+  --md-sys-color-inverse-primary: #b2c5ff;
+  --md-sys-color-secondary: #585e71;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #dce2f9;
+  --md-sys-color-on-secondary-container: #404659;
+  --md-sys-color-tertiary: #735471;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #fed7f9;
+  --md-sys-color-on-tertiary-container: #5a3d59;
+  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #ffdad6;
+  --md-sys-color-on-error-container: #93000a;
+  --md-sys-color-primary-fixed: #dae2ff;
+  --md-sys-color-primary-fixed-dim: #b2c5ff;
+  --md-sys-color-on-primary-fixed: #001847;
+  --md-sys-color-on-primary-fixed-variant: #304578;
+  --md-sys-color-secondary-fixed: #dce2f9;
+  --md-sys-color-secondary-fixed-dim: #c0c6dd;
+  --md-sys-color-on-secondary-fixed: #151b2c;
+  --md-sys-color-on-secondary-fixed-variant: #404659;
+  --md-sys-color-tertiary-fixed: #fed7f9;
+  --md-sys-color-tertiary-fixed-dim: #e1bbdd;
+  --md-sys-color-on-tertiary-fixed: #2b122b;
+  --md-sys-color-on-tertiary-fixed-variant: #5a3d59;
+}
+@media (prefers-color-scheme: dark) {
+  page {
+    --md-sys-color-background: #121318;
+      --md-sys-color-on-background: #e2e2e9;
+      --md-sys-color-surface: #121318;
+      --md-sys-color-surface-dim: #121318;
+      --md-sys-color-surface-bright: #38393f;
+      --md-sys-color-surface-container-lowest: #0d0e13;
+      --md-sys-color-surface-container-low: #1a1b21;
+      --md-sys-color-surface-container: #1e1f25;
+      --md-sys-color-surface-container-high: #282a2f;
+      --md-sys-color-surface-container-highest: #33343a;
+      --md-sys-color-on-surface: #e2e2e9;
+      --md-sys-color-surface-variant: #45464f;
+      --md-sys-color-on-surface-variant: #c5c6d0;
+      --md-sys-color-inverse-surface: #e2e2e9;
+      --md-sys-color-inverse-on-surface: #2f3036;
+      --md-sys-color-outline: #8f909a;
+      --md-sys-color-outline-variant: #45464f;
+      --md-sys-color-shadow: #000000;
+      --md-sys-color-scrim: #000000;
+      --md-sys-color-surface-tint: #b2c5ff;
+      --md-sys-color-primary: #b2c5ff;
+      --md-sys-color-on-primary: #172e60;
+      --md-sys-color-primary-container: #304578;
+      --md-sys-color-on-primary-container: #dae2ff;
+      --md-sys-color-inverse-primary: #495d92;
+      --md-sys-color-secondary: #c0c6dd;
+      --md-sys-color-on-secondary: #2a3042;
+      --md-sys-color-secondary-container: #404659;
+      --md-sys-color-on-secondary-container: #dce2f9;
+      --md-sys-color-tertiary: #e1bbdd;
+      --md-sys-color-on-tertiary: #412741;
+      --md-sys-color-tertiary-container: #5a3d59;
+      --md-sys-color-on-tertiary-container: #fed7f9;
+      --md-sys-color-error: #ffb4ab;
+      --md-sys-color-on-error: #690005;
+      --md-sys-color-error-container: #93000a;
+      --md-sys-color-on-error-container: #ffdad6;
+      --md-sys-color-primary-fixed: #dae2ff;
+      --md-sys-color-primary-fixed-dim: #b2c5ff;
+      --md-sys-color-on-primary-fixed: #001847;
+      --md-sys-color-on-primary-fixed-variant: #304578;
+      --md-sys-color-secondary-fixed: #dce2f9;
+      --md-sys-color-secondary-fixed-dim: #c0c6dd;
+      --md-sys-color-on-secondary-fixed: #151b2c;
+      --md-sys-color-on-secondary-fixed-variant: #404659;
+      --md-sys-color-tertiary-fixed: #fed7f9;
+      --md-sys-color-tertiary-fixed-dim: #e1bbdd;
+      --md-sys-color-on-tertiary-fixed: #2b122b;
+      --md-sys-color-on-tertiary-fixed-variant: #5a3d59;
+  }
+}
+
+/* ==== 分类色板（tone 映射同 M3 accent/container/on-container）==== */
+/* 亮色：a=tone40 c=tone90 o=tone10 d=tone80 ｜ 暗色：a=tone80 c=tone30 o=tone90 d=tone30 */
+
+/* 分类（亮） */
+  --c-script: #5d5698; --c-script-c: #e4dfff; --c-script-o: #190f51; --c-script-d: #c6bfff;  /* hue 291 */
+  --c-escape: #685394; --c-escape-c: #eaddff; --c-escape-o: #230b4d; --c-escape-d: #d2bbff;  /* hue 302 */
+  --c-esports: #3b5e98; --c-esports-c: #d7e3ff; --c-esports-o: #001b3f; --c-esports-d: #abc7ff;  /* hue 264 */
+  --c-sport: #276b3e; --c-sport-c: #acf3ba; --c-sport-o: #00210c; --c-sport-d: #91d6a0;  /* hue 154 */
+  --c-meal: #904c20; --c-meal-c: #ffdbc9; --c-meal-o: #321200; --c-meal-d: #ffb68d;  /* hue 49 */
+  --c-travel: #006a61; --c-travel-c: #91f4e6; --c-travel-o: #00201d; --c-travel-d: #75d7ca;  /* hue 187 */
+  --c-study: #934655; --c-study-c: #ffd9dd; --c-study-o: #3d0414; --c-study-d: #ffb2bd;  /* hue 9 */
+  --c-other: #216392; --c-other-c: #cee5ff; --c-other-o: #001d32; --c-other-d: #96ccff;  /* hue 248 */
+
+/* 分类（暗） */
+  --c-script: #c6bfff; --c-script-c: #453e7f; --c-script-o: #e4dfff; --c-script-d: #453e7f;
+  --c-escape: #d2bbff; --c-escape-c: #503b7b; --c-escape-o: #eaddff; --c-escape-d: #503b7b;
+  --c-esports: #abc7ff; --c-esports-c: #20467e; --c-esports-o: #d7e3ff; --c-esports-d: #20467e;
+  --c-sport: #91d6a0; --c-sport-c: #055229; --c-sport-o: #acf3ba; --c-sport-d: #055229;
+  --c-meal: #ffb68d; --c-meal-c: #72360a; --c-meal-o: #ffdbc9; --c-meal-d: #72360a;
+  --c-travel: #75d7ca; --c-travel-c: #005049; --c-travel-o: #91f4e6; --c-travel-d: #005049;
+  --c-study: #ffb2bd; --c-study-c: #75303e; --c-study-o: #ffd9dd; --c-study-d: #75303e;
+  --c-other: #96ccff; --c-other-c: #004a75; --c-other-o: #cee5ff; --c-other-d: #004a75;

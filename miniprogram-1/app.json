@@ -1,0 +1,49 @@
+{
+  "pages": [
+    "pages/home/home",
+    "pages/nearby/nearby",
+    "pages/circles/circles",
+    "pages/me/me",
+    "pages/publish/publish",
+    "pages/detail/detail",
+    "pages/verify/verify",
+    "pages/verify-form/verify-form",
+    "pages/school-picker/school-picker",
+    "pages/profile-edit/profile-edit",
+    "pages/messages/messages",
+    "pages/mylist/mylist",
+    "pages/admin/admin",
+    "pages/chat/chat"
+  ],
+  "window": {
+    "navigationBarTextStyle": "@navTxtStyle",
+    "navigationStyle": "custom",
+    "backgroundColor": "@bgColor",
+    "backgroundTextStyle": "@bgTxtStyle"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#7A7E83",
+    "selectedColor": "#5856D6",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/home/home", "text": "组局" },
+      { "pagePath": "pages/nearby/nearby", "text": "附近" },
+      { "pagePath": "pages/circles/circles", "text": "圈子" },
+      { "pagePath": "pages/me/me", "text": "我的" }
+    ]
+  },
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于在地图上展示你附近的组局活动"
+    }
+  },
+  "requiredPrivateInfos": ["getLocation"],
+  "darkmode": true,
+  "themeLocation": "theme.json",
+  "style": "v2",
+  "componentFramework": "glass-easel",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

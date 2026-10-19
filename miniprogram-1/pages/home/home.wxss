@@ -1,0 +1,191 @@
+/* =============================================================
+   首页 · Apple 系 v4
+   -------------------------------------------------------------
+   页面底 --c-bg-grouped；列表 = 分组内嵌列表（整组一个白容器 + 行间发丝线）
+   颜色 / 字号 / 圆角 / 间距 / 时长全部走 token，不写裸值
+   ============================================================= */
+
+/* ---------- 顶部：搜索 + 铃铛（一行）---------- */
+.hf-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: var(--s-8) var(--s-16);
+  background: var(--c-bg-grouped);
+}
+
+/* 导航栏右侧的「全部 / 同校」切换：只占一个词的宽度，不占一整行 */
+.hf-scope {
+  display: flex;
+  align-items: center;
+  height: 72rpx;
+  padding: 0 var(--s-8);
+  color: var(--c-accent);
+}
+.hf-scope-ico { width: 30rpx; height: 30rpx; margin-right: var(--s-4); }
+.hf-scope-t {
+  font-size: var(--t-subhead-sm-size);
+  line-height: var(--t-subhead-sm-lh);
+  font-weight: var(--fw-500);
+}
+
+/* 消息铃铛：44dp 触控区、无容器底 */
+.bell {
+  position: relative;
+  flex: none;
+  margin-left: var(--s-8);
+  width: 88rpx;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-label);
+}
+/* 圆点本体是 .badge-dot；这里只定位 + 用页面底色描一圈，
+   否则压在铃铛上会看不清（描边宽度取聚焦环那档 = 2rpx） */
+.bell-dot {
+  position: absolute;
+  top: var(--s-12);
+  right: var(--s-12);
+  box-sizing: content-box;
+  box-shadow: 0 0 0 var(--comp-focus-ring) var(--c-bg-grouped);
+}
+
+/* 搜索栏：--c-fill-2 底 + --r-m 圆角 + 无描边 */
+.hf-search {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 72rpx;
+  padding: 0 var(--s-12);
+  box-sizing: border-box;
+  background: var(--c-fill-2);
+  border-radius: var(--r-m);
+  /* 聚焦环常驻（透明）+ 过渡：避免聚焦瞬间因为改用 border 而跳一下布局 */
+  box-shadow: 0 0 0 0 transparent;
+  transition: box-shadow var(--dur-fast) var(--ease);
+}
+.hf-search-focus {
+  box-shadow: 0 0 0 var(--comp-focus-ring) var(--c-accent);
+}
+.hf-search-ico {
+  color: var(--c-label-2);
+  margin-right: var(--s-8);
+}
+.hf-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-lh);
+  color: var(--c-label);
+}
+.hf-search-ph { color: var(--c-placeholder); }
+.hf-search-x {
+  width: var(--comp-icon-s);
+  height: var(--comp-icon-s);
+  border-radius: var(--r-full);
+  background: var(--c-label-3);
+  color: var(--c-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hf-search-x .i {
+  width: var(--s-12);
+  height: var(--s-12);
+}
+
+/* ---------- 认证引导条：白卡 + tint 圆角方块 ---------- */
+.hf-verify {
+  flex: none;
+  display: flex;
+  align-items: center;
+  margin: 0 var(--s-16);
+  padding: var(--s-12) var(--s-16);
+  background: var(--c-bg);
+  border-radius: var(--r-m);
+  color: var(--c-label);
+}
+.hf-verify-tile {
+  width: var(--h-icon-l);
+  height: var(--h-icon-l);
+  flex: none;
+  margin-right: var(--s-12);
+  border-radius: var(--r-s);
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hf-verify-tx { flex: 1; min-width: 0; }
+.hf-verify-t {
+  font-size: var(--t-subhead-sm-size);
+  line-height: var(--t-subhead-sm-lh);
+  font-weight: var(--fw-600);
+  letter-spacing: var(--t-subhead-sm-tracking);
+  color: var(--c-label);
+}
+.hf-verify-s {
+  margin-top: var(--s-4);
+  font-size: var(--t-caption-1-size);
+  line-height: var(--t-caption-1-lh);
+  letter-spacing: var(--t-caption-1-tracking);
+  color: var(--c-label-2);
+}
+.hf-verify-chev {
+  flex: none;
+  color: var(--c-label-3);
+}
+
+/* ---------- 类型筛选条 ---------- */
+/* chip 本体（.chip / .chip-on / .cat-*）全在 components.wxss，这里只补底色与排布 */
+.hf-chips {
+  flex: none;
+  background: var(--c-bg-grouped);
+}
+
+/* ---------- 列表 ---------- */
+.hf-feed {
+  flex: 1;
+  min-height: 0;
+}
+.hf-list { padding-top: var(--s-4); }
+/* .space-fab 已经在底部留了 tabBar + 安全区 + 一个 FAB 的高度，
+   保证悬浮按钮不会压住最后一条卡片（见 base.wxss） */
+
+/* ---------- 骨架屏：形状对齐 list-item(thumb) ---------- */
+.hf-sk-wrap { padding-top: var(--s-4); }
+.cell.li-sk-row { min-height: var(--h-row-tall); }
+.li-sk-thumb {
+  width: var(--comp-icon);
+  height: var(--comp-icon);
+  flex: none;
+  margin-right: var(--s-16);
+  border-radius: var(--r-s);
+}
+.li-sk-main { flex: 1; min-width: 0; }
+.li-sk-l1 {
+  width: 60%;
+  height: var(--s-16);
+  border-radius: var(--r-xs);
+}
+.li-sk-l2 {
+  width: 36%;
+  height: var(--s-12);
+  margin-top: var(--s-8);
+  border-radius: var(--r-xs);
+}
+
+/* ---------- 悬浮发布按钮 ----------
+   几何（10dp 圆角 / 主色 / 按下双向变化）在 components.wxss 的 .fab + .fab-ext，
+   页面只负责「浮在哪儿」。选择器写成两个类，避免和组件层的同权重规则比注入顺序。 */
+.fab.hf-fab {
+  position: absolute;
+  right: var(--s-20);
+  bottom: calc(var(--h-tabbar) + var(--safe-b, 0px) + var(--s-16));
+  z-index: 20;
+}
+.hf-fab-ico { width: 44rpx; height: 44rpx; }

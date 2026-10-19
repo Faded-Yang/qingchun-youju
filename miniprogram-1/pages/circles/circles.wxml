@@ -1,0 +1,76 @@
+<view class="page" style="--safe-b: {{safeBottom}}px">
+  <navigation-bar title="圈子" back="{{false}}" scrolled="{{navScrolled}}"></navigation-bar>
+
+  <scroll-view
+    class="scroller"
+    scroll-y
+    refresher-enabled
+    refresher-triggered="{{refreshing}}"
+    bindrefresherrefresh="onRefresh"
+    bindscrolltolower="onMore"
+    bindscroll="onScroll"
+  >
+    <view class="pad-tabbar">
+      <!-- 学校卡：白色分组卡 + page-header（30sp 大标题 + 副标题 + 认证胶囊）。
+           原来是 M3 的彩色渐变大卡（学校色底 + 光斑），已整块删除。 -->
+      <view class="list-group school-card">
+        <page-header title="{{schoolTitle}}" sub="{{schoolSub}}" extClass="school-ph">
+          <view slot="right" class="tag {{verified ? 'tag-green' : 'tag-gray'}}">{{statusText}}</view>
+        </page-header>
+      </view>
+
+      <block wx:if="{{verified}}">
+        <section-header title="校内进行中的组局" more="去发布" bind:more="goPublish"></section-header>
+
+        <!-- 骨架屏：形状对齐 list-item 的 thumb（48rpx 方块 + 两行文字），加载完不跳 -->
+        <view wx:if="{{!ready}}" class="list-group sk-group">
+          <view wx:for="{{[0,1,2]}}" wx:key="*this" class="cell sk-row">
+            <view class="sk-thumb sk-shine"></view>
+            <view class="sk-lines">
+              <view class="sk-line sk-shine"></view>
+              <view class="sk-line sk-line-2 sk-shine"></view>
+            </view>
+          </view>
+        </view>
+
+        <block wx:elif="{{rows.length}}">
+          <view class="list-group">
+            <list-item
+              wx:for="{{rows}}"
+              wx:key="id"
+              variant="thumb"
+              index="{{index}}"
+              title="{{item.title}}"
+              sub="{{item.sub}}"
+              value="{{item.seat}}"
+              cat="{{item.cat}}"
+              arrow="{{true}}"
+              last="{{index === rows.length - 1}}"
+              bind:tap="onActTap"
+            ></list-item>
+          </view>
+          <view class="load-more">{{hasMore ? (loading ? '加载中…' : '上拉加载更多') : '— 已显示全部校内组局 —'}}</view>
+        </block>
+
+        <empty-state
+          wx:else
+          icon="i-cal"
+          title="校内还没有人组局"
+          desc="做第一个发起组局的人吧"
+          btnText="发起组局"
+          bind:action="goPublish"
+        ></empty-state>
+      </block>
+
+      <!-- 未认证：白色分组卡只留学校名 + 认证引导空态 -->
+      <empty-state
+        wx:else
+        icon="i-shield"
+        title="还没进入你的学校圈子"
+        desc="认证通过后，可查看同校同学的组局、与本校同学一起玩"
+        btnText="立即认证"
+        bind:action="goVerify"
+      ></empty-state>
+    </view>
+  </scroll-view>
+</view>

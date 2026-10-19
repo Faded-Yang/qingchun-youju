@@ -1,0 +1,201 @@
+<view class="page" style="--safe-b: {{safeBottom}}px">
+  <navigation-bar title="发布组局" back="{{true}}"></navigation-bar>
+
+  <!-- 档案还没回来：先转圈，绝不能在首帧就把「未认证」引导甩出来 -->
+  <view wx:if="{{!ready}}" class="pub-loading">
+    <view class="spinner"></view>
+  </view>
+
+  <!-- 确实未认证：复用空态块（图标 + 标题 + 说明 + 文字按钮） -->
+  <empty-state
+    wx:elif="{{!verified}}"
+    icon="i-shield"
+    title="需要先完成校园认证"
+    desc="为保证同校同学的安全与体验，认证通过后才能发布组局"
+    btnText="立即认证"
+    extClass="pub-unveri"
+    bind:action="goVerify"
+  ></empty-state>
+
+  <block wx:else>
+    <scroll-view class="pub-scroll" scroll-y>
+      <section-header title="组局信息"></section-header>
+      <!-- iOS 分组内嵌列表：整组一个白容器，行与行之间一条发丝线 -->
+      <view class="list-group">
+        <!-- 玩法：每个格子挂自己的 .cat-<key>，选中态取该玩法的 tint 底 + 实色图标/文字 -->
+        <view class="cell pub-stack">
+          <view class="pub-label">玩法 <text class="pub-req">*</text></view>
+          <view class="type-grid">
+            <view
+              wx:for="{{types}}"
+              wx:key="key"
+              class="type-item cat-{{item.key}} {{selectedType === item.key ? 'type-on' : ''}}"
+              data-key="{{item.key}}"
+              bindtap="pickType"
+            >
+              <view class="type-ico">
+                <view class="i {{item.ico}} type-ico-i"></view>
+              </view>
+              <view class="type-name">{{item.name}}</view>
+            </view>
+          </view>
+        </view>
+        <view class="cell-sep"></view>
+
+        <!-- 标题 -->
+        <view class="cell pub-field">
+          <view class="pub-label">标题 <text class="pub-req">*</text></view>
+          <view class="tf pub-tf {{focusKey === 'title' ? 'tf-focus' : ''}}">
+            <input
+              class="pub-input"
+              placeholder="例：周五晚上剧本杀《XXX》缺 2 人"
+              placeholder-class="pub-ph"
+              maxlength="24"
+              value="{{title}}"
+              data-k="title"
+              bindinput="onTitle"
+              bindfocus="onFocus"
+              bindblur="onBlur"
+            />
+          </view>
+        </view>
+        <view class="cell-sep"></view>
+
+        <!-- 开始时间：两个 picker，样式和输入框同一套（--c-fill-2 底 + --r-m） -->
+        <view class="cell pub-field">
+          <view class="pub-label">开始时间 <text class="pub-req">*</text></view>
+          <view class="pub-time">
+            <picker class="pub-picker" mode="date" start="{{dateStr}}" value="{{dateStr}}" bindchange="onDate">
+              <view class="tf pub-tf">
+                <text class="pub-tf-tx">{{dateText || '选择日期'}}</text>
+                <view class="i i-chev"></view>
+              </view>
+            </picker>
+            <picker class="pub-picker" mode="time" value="{{timeStr}}" bindchange="onTime">
+              <view class="tf pub-tf">
+                <text class="pub-tf-tx">{{timeStr || '选择时间'}}</text>
+                <view class="i i-chev"></view>
+              </view>
+            </picker>
+          </view>
+        </view>
+        <view class="cell-sep"></view>
+
+        <!-- 集合地点 -->
+        <view class="cell pub-field">
+          <view class="pub-label">集合地点 <text class="pub-req">*</text></view>
+          <view class="tf pub-tf {{focusKey === 'loc' ? 'tf-focus' : ''}}">
+            <input
+              class="pub-input"
+              placeholder="例：东区体育馆 3 号羽毛球场 / 北门火锅店"
+              placeholder-class="pub-ph"
+              maxlength="40"
+              value="{{location}}"
+              data-k="loc"
+              bindinput="onLocation"
+              bindfocus="onFocus"
+              bindblur="onBlur"
+            />
+          </view>
+        </view>
+        <view class="cell-sep"></view>
+
+        <!-- 人数：一个 picker 覆盖 2~20 全区间。原来自带一行 chip-row 快捷值，
+             和这里的 picker 是重复控件，已删除。 -->
+        <view class="cell pub-field">
+          <view class="pub-label">要几个人 <text class="pub-req">*</text></view>
+          <picker class="pub-picker" mode="selector" range="{{needRange}}" value="{{needIndex}}" bindchange="onNeed">
+            <view class="tf pub-tf">
+              <text class="pub-tf-tx">{{needNum}} 人</text>
+              <view class="i i-chev"></view>
+            </view>
+          </picker>
+        </view>
+      </view>
+
+      <section-header title="费用与可见范围"></section-header>
+      <view class="list-group">
+        <view class="cell pub-stack">
+          <view class="pub-label">费用</view>
+          <view class="seg n3 pub-seg">
+            <view class="seg-ind" style="transform: translateX({{costIndex * 100}}%)"></view>
+            <view class="seg-item {{costMode === 'free' ? 'seg-on' : ''}}" hover-class="pressed" hover-start-time="0" data-mode="free" data-index="0" bindtap="onCost">免费</view>
+            <view class="seg-item {{costMode === 'aa' ? 'seg-on' : ''}}" hover-class="pressed" hover-start-time="0" data-mode="aa" data-index="1" bindtap="onCost">AA 均摊</view>
+            <view class="seg-item {{costMode === 'fixed' ? 'seg-on' : ''}}" hover-class="pressed" hover-start-time="0" data-mode="fixed" data-index="2" bindtap="onCost">固定收费</view>
+          </view>
+        </view>
+        <block wx:if="{{costMode === 'fixed'}}">
+          <view class="cell-sep"></view>
+          <view class="cell pub-field">
+            <view class="pub-label">每人</view>
+            <view class="tf pub-tf {{focusKey === 'amount' ? 'tf-focus' : ''}}">
+              <text class="pub-sym">¥</text>
+              <input
+                class="pub-input"
+                type="digit"
+                placeholder="每人多少钱"
+                placeholder-class="pub-ph"
+                value="{{costAmount}}"
+                data-k="amount"
+                bindinput="onAmount"
+                bindfocus="onFocus"
+                bindblur="onBlur"
+              />
+            </view>
+          </view>
+        </block>
+        <view class="cell-sep"></view>
+
+        <!-- 可见性：仅本校认证可见的局会在广场上显示为锁定卡 -->
+        <view class="cell pub-stack">
+          <view class="pub-label">谁能看到</view>
+          <view class="seg n2 pub-seg">
+            <view class="seg-ind" style="transform: translateX({{visIndex * 100}}%)"></view>
+            <view class="seg-item {{visibility === 'public' ? 'seg-on' : ''}}" hover-class="pressed" hover-start-time="0" data-vis="public" data-index="0" bindtap="onVisibility">所有人可见</view>
+            <view class="seg-item {{visibility === 'school' ? 'seg-on' : ''}}" hover-class="pressed" hover-start-time="0" data-vis="school" data-index="1" bindtap="onVisibility">仅本校认证</view>
+          </view>
+          <view class="pub-hint">
+            <text>{{visibility === 'school' ? '只有你学校的已认证同学能看到这个局，适合校内小范围活动' : '所有用户都能看到，更容易凑齐人'}}</text>
+          </view>
+        </view>
+        <view class="cell-sep"></view>
+
+        <!-- 补充说明 -->
+        <view class="cell pub-stack">
+          <view class="pub-label">补充说明 <text class="pub-opt">（选填）</text></view>
+          <view class="tf pub-tf pub-tf-area {{focusKey === 'desc' ? 'tf-focus' : ''}}">
+            <textarea
+              class="pub-area"
+              placeholder="玩法介绍 / 路线安排 / 装备要求…"
+              placeholder-class="pub-ph"
+              maxlength="500"
+              value="{{desc}}"
+              data-k="desc"
+              bindinput="onDesc"
+              bindfocus="onFocus"
+              bindblur="onBlur"
+            ></textarea>
+          </view>
+          <view class="pub-hint">
+            <view class="i i-sparkle pub-hint-ico"></view>
+            <text>发布后自动同步到学校圈子，成团、报名都会实时通知</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 给固定定位的 action-bar 让位 -->
+      <view class="pub-space"></view>
+    </scroll-view>
+
+    <action-bar>
+      <!-- 提交中才允许是禁用态：这是一颗「不该被点」的按钮，
+           .btn.disabled 的 pointer-events: none 正好用在这里 -->
+      <view
+        class="btn btn-primary pub-submit {{submitting ? 'disabled' : ''}}"
+        hover-class="press"
+        hover-start-time="0"
+        bindtap="submit"
+      >{{submitting ? '发布中…' : '发布组局'}}</view>
+    </action-bar>
+  </block>
+</view>

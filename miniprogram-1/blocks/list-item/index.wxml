@@ -1,0 +1,44 @@
+<!-- 列表行。
+     variant 按「信息槽位数」命名，不按视觉命名 —— Apple 的 large_list_a~e 就是按槽位分的，
+     但 small_list 的字母是另一套含义，两套字母表互不相通（他们自己踩的坑）。
+     我们只留一套：text / thumb / cover / action / select。新增形态加到 variant 里，
+     不要在页面里另写一个行。
+
+     根节点用 catch:tap 而不是 bind:tap：原生 tap 在 glass-easel 里会越过组件边界
+     继续冒泡（实测：直接派发在组件节点上的触摸会一路冒到页面的 bind:tap），
+     那样就会和下面 triggerEvent('tap') 撞成「一次点击触发两遍」。
+     ⚠ 用 catch:tap 冒号写法，别用 catchtap 简写。 -->
+<view
+  class="cell li li-v-{{variant}} {{disabled ? 'li-dis' : ''}} {{last ? 'li-last' : ''}} {{extClass}}"
+  hover-class="{{disabled ? 'none' : 'press'}}"
+  hover-start-time="0"
+  hover-stay-time="80"
+  catch:tap="onTap"
+>
+  <!-- 左件：action/select 是图标；thumb/cover 是图/封面 -->
+  <view wx:if="{{variant === 'action' || variant === 'select'}}" class="i {{icon}} cell-ico"></view>
+
+  <view wx:elif="{{variant === 'thumb'}}" class="li-thumb {{cat ? 'cat-' + cat : ''}}">
+    <image wx:if="{{thumb}}" class="li-thumb-img" src="{{thumb}}" mode="aspectFill" />
+    <view wx:elif="{{cat}}" class="i i-s {{icon || catIcon}}"></view>
+    <view wx:else class="li-thumb-txt">{{thumbChar}}</view>
+  </view>
+
+  <view wx:elif="{{variant === 'cover'}}" class="li-cover {{cat ? 'cat-' + cat : ''}}">
+    <image wx:if="{{cover}}" class="li-cover-img" src="{{cover}}" mode="aspectFill" />
+    <view wx:elif="{{cat}}" class="i i-l {{icon || catIcon}}"></view>
+    <view wx:else class="li-cover-txt">{{thumbChar}}</view>
+  </view>
+
+  <view class="li-main">
+    <view class="li-title">{{title}}</view>
+    <view wx:if="{{sub}}" class="li-sub">{{sub}}</view>
+  </view>
+
+  <!-- 右侧：标签 → 值 → 页面插槽 → 勾选/箭头 -->
+  <view wx:if="{{tagText}}" class="tag li-tag {{tagClass}}">{{tagText}}</view>
+  <view wx:if="{{value}}" class="li-val">{{value}}</view>
+  <slot name="right"></slot>
+  <view wx:if="{{variant === 'select' && checked}}" class="i i-check li-check"></view>
+  <view wx:elif="{{variant !== 'select' && arrow}}" class="i i-chev li-chev"></view>
+</view>

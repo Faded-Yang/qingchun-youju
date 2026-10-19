@@ -1,0 +1,587 @@
+/* =============================================================
+   设计系统 v4 · Apple 系 · 组件层（components）
+   -------------------------------------------------------------
+   依据：_research/DESIGN-SPEC.md 第 2 节 + _research/APPLE-DESIGN.md 实测更正
+   Token：styles/tokens.wxss ｜ 基元：styles/base.wxss
+   -------------------------------------------------------------
+   纪律：
+   ① 颜色/字号/圆角/间距/时长一律 var(--*)，不写裸值
+   ② 圆角只用 3/5/10(默认)/16/24dp：卡片/按钮/输入框 = --r-m(10dp)，
+      弹层/抽屉 = --r-l(16dp)；**按钮不再用胶囊**，全圆角只留给 chip
+      （以及几何上必须是圆形的：转圈、圆点、抽屉把手）
+   ③ 强调色只出现在主按钮/选中态/链接/图标点缀，不上大面积
+   ④ 按下 = 「底色变深 + 文字降到 25% 白」的**双向变化**（Apple 实测
+      white_alpha_25），不是单纯整体变淡
+   ============================================================= */
+
+/* =============================================================
+   1. 按钮（DESIGN-SPEC 2.2）
+   高 50dp、圆角 10dp、文字 button 角色（18sp / 600）
+   ============================================================= */
+.btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--h-button);
+  padding: 0 var(--s-20);
+  border-radius: var(--r-m);
+  font-size: var(--t-button-size);
+  line-height: var(--t-button-lh);
+  font-weight: var(--t-button-weight);
+  letter-spacing: var(--t-button-tracking);
+  box-sizing: border-box;
+  overflow: hidden;
+  transition: background-color var(--dur-fast) var(--ease),
+              color var(--dur-fast) var(--ease);
+}
+/* 状态层：叠一层「内容色 × 12%」 */
+.btn::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 0; bottom: 0;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.btn:active::after,
+.btn.press::after { opacity: var(--state-pressed); }
+
+/* 按下态的底色**不在这里统一改**。
+   这里原来有一条 `.btn:active { background: var(--c-fill-3) }`，它会盖掉
+   tonal / ghost 按钮的强调色 tint 底 —— 表现是「按下变成灰色」而不是「加深强调色」。
+   现在统一交给上面的 ::after 状态层：那层用的是 currentColor，
+   对 tonal/ghost/outlined/text 来说就是强调色 → 按下是**加深 tint**（Apple 的正确行为）。 */
+/* 实色填充按钮例外：currentColor 是白色，叠上去会变亮，所以要用实色 -pressed 档。 */
+.btn-primary:active, .btn-primary.press,
+.btn-filled:active,  .btn-filled.press {
+  background: var(--c-accent-pressed);
+  color: var(--on-accent-pressed);
+}
+.btn-danger:active, .btn-danger.press {
+  background: var(--c-danger-pressed);
+  color: var(--on-accent-pressed);
+}
+
+/* --- 主按钮 --- */
+.btn-primary,
+.btn-filled { background: var(--c-accent); color: var(--c-on-accent); }
+
+/* --- 次要（tinted）：强调色 12% 底 + 强调色字 --- */
+.btn-tonal,
+.btn-ghost { background: var(--c-accent-tint); color: var(--c-accent); }
+
+/* --- 中性安静按钮：填充底 + 主文字色 --- */
+.btn-plain { background: var(--c-fill-2); color: var(--c-label); }
+
+/* --- 描边 --- */
+.btn-outlined {
+  background: transparent;
+  color: var(--c-accent);
+  border: var(--r-hairline) solid var(--c-separator-opaque);
+}
+
+/* --- 纯文字 --- */
+.btn-text {
+  background: transparent;
+  color: var(--c-accent);
+  padding: 0 var(--s-12);
+  overflow: visible;
+}
+
+/* --- 危险 --- */
+.btn-danger { background: var(--c-danger); color: var(--c-on-accent); }
+/* --- 危险（tinted）--- */
+.btn-danger-ghost,
+.btn-danger-tonal { background: var(--c-danger-tint); color: var(--c-danger); }
+
+/* --- 禁用 --- */
+.btn[disabled], .btn.disabled,
+.btn-primary.disabled, .btn-primary[disabled],
+.btn-ghost.disabled, .btn-ghost[disabled],
+.btn-danger-ghost.disabled, .btn-danger-ghost[disabled] {
+  background: var(--c-fill);
+  color: var(--c-label-3);
+  box-shadow: none;
+  pointer-events: none;
+}
+.btn[disabled]::after, .btn.disabled::after { opacity: 0; }
+
+/* --- 小尺寸 36dp --- */
+.btn-sm {
+  height: var(--h-button-sm);
+  padding: 0 var(--s-16);
+  font-size: var(--t-subhead-size);
+}
+
+/* 原生 button 重置 */
+button.btn { line-height: var(--t-button-lh); }
+button.btn::before { border: none; }
+
+/* 这里原来有三条重复类名提权规则（`.btn.btn` / `.empty-btn.empty-btn` / `.fab.fab`），
+   用途是压过 v3 页面在自己 wxss 里写死的「全圆角胶囊」。
+   14 个页面全按 v4 改写、grep 确认页面里已无写死的胶囊圆角之后，已删除。 */
+
+/* =============================================================
+   2. 卡片（DESIGN-SPEC 2.5）· 内容卡，不是分组列表
+   ============================================================= */
+.card {
+  background: var(--c-bg);
+  border-radius: var(--r-m);
+  /* 默认不投影。原来默认 --e-1，结果每个页面都变成「一堆浮起来的白卡片」——
+     那是最典型的模板味。现在靠「灰底 + 白面」的底色对比分层，
+     需要浮层的（抽屉/弹层/悬浮按钮）才显式加投影。 */
+  box-shadow: none;
+  position: relative;
+  overflow: hidden;
+}
+/* 需要规范里的 16dp 内边距时显式加这个类（默认不加，避免和历史页面自带的
+   padding 叠成双倍） */
+.card-pad { padding: var(--s-16); box-sizing: border-box; }
+.card-flat { box-shadow: none; }
+.card-outlined {
+  background: var(--c-bg);
+  box-shadow: none;
+  border: var(--r-hairline) solid var(--c-separator-opaque);
+}
+.card-filled { background: var(--c-fill-2); box-shadow: none; }
+
+/* =============================================================
+   3. Chip / 标签（DESIGN-SPEC 2.4）
+   chip 是全 app 唯一允许全圆角的控件族
+   未选：--c-fill-2 底 + --c-label-2 字
+   选中：分类 tint 底 + 分类实色字（**不是**实心强调色底 + 白字）
+   ============================================================= */
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-4);
+  height: var(--comp-chip-h);
+  padding: 0 var(--s-16);
+  border-radius: var(--r-s);
+  background: var(--c-fill-2);
+  color: var(--c-label-2);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-lh);
+  font-weight: var(--fw-500);
+  letter-spacing: var(--t-footnote-tracking);
+  box-sizing: border-box;
+  flex: none;
+  overflow: hidden;
+  transition: background-color var(--dur-fast) var(--ease),
+              color var(--dur-fast) var(--ease);
+}
+.chip::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 0; bottom: 0;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.chip:active::after, .chip.press::after { opacity: var(--state-pressed); }
+.chip.chip-on {
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+  font-weight: var(--fw-600);
+}
+.chip .i { width: var(--comp-icon-s); height: var(--comp-icon-s); }
+
+/* 标签 · tint 底 + 实色字（不再用 M3 的 container/on-container 配对） */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--t-caption-1-lh);
+  padding: 0 var(--s-8);
+  border-radius: var(--r-xs);
+  font-size: var(--t-caption-1-size);
+  line-height: var(--t-caption-1-lh);
+  font-weight: var(--fw-600);
+  letter-spacing: var(--t-caption-1-tracking);
+  flex: none;
+}
+.tag-blue   { background: var(--c-info-tint);        color: var(--c-info); }
+.tag-green  { background: var(--c-success-tint);     color: var(--c-success); }
+.tag-orange { background: var(--c-warning-tint);     color: var(--c-warning); }
+.tag-red    { background: var(--c-danger-tint);      color: var(--c-danger); }
+.tag-purple { background: var(--c-cat-script-tint);  color: var(--c-cat-script); }
+.tag-gray   { background: var(--c-fill-2);           color: var(--c-label-2); }
+.tag-primary{ background: var(--c-accent-tint);      color: var(--c-accent); }
+.tag-ghost  { background: transparent; color: var(--c-label-2); border: var(--r-hairline) solid var(--c-separator-opaque); }
+
+/* =============================================================
+   4. 分段控件（DESIGN-SPEC 2.3）· iOS 风格
+   轨道 --c-fill-2 + 10dp 圆角 + 2dp 内边距；滑块白底 + 5dp 圆角 + --e-1
+   ============================================================= */
+.seg {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  height: var(--h-button-sm);
+  padding: calc(var(--s-4) / 2);
+  box-sizing: border-box;
+  background: var(--c-fill-2);
+  border-radius: var(--r-m);
+  overflow: hidden;
+}
+/* 滑块：left = 内边距，宽 = (轨道内宽) / n。
+   页面用 transform: translateX(n * 100%) 推它，按「自身宽度的百分比」算，
+   所以这里的宽度公式必须扣掉左右内边距，否则最后一段会溢出。 */
+.seg-ind {
+  position: absolute;
+  top: calc(var(--s-4) / 2);
+  bottom: calc(var(--s-4) / 2);
+  left: calc(var(--s-4) / 2);
+  border-radius: var(--r-s);
+  background: var(--c-bg);
+  box-shadow: var(--e-1);
+  transition: transform var(--dur-base) var(--ease);
+  z-index: 0;
+  pointer-events: none;
+}
+.seg.n2 .seg-ind { width: calc((100% - var(--s-4)) / 2); }
+.seg.n3 .seg-ind { width: calc((100% - var(--s-4)) / 3); }
+.seg.n4 .seg-ind { width: calc((100% - var(--s-4)) / 4); }
+.seg-item {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--t-subhead-size);
+  line-height: var(--t-subhead-lh);
+  font-weight: var(--fw-400);
+  letter-spacing: var(--t-subhead-tracking);
+  color: var(--c-label-2);
+  transition: color var(--dur-fast) var(--ease);
+}
+/* hover-class="pressed"：iOS 是整段变淡 */
+.seg-item.pressed { opacity: 0.7; }
+.seg-on {
+  color: var(--c-label);
+  font-weight: var(--fw-600);
+}
+
+/* =============================================================
+   5. 分组内嵌列表（DESIGN-SPEC 2.1）· 全 app 的骨架版式
+   页面底 --c-bg-grouped ｜ 整组一个白底圆角容器 ｜ 行与行用发丝线
+   行高按信息槽位：纯文字 48dp(--h-row)，带图 56dp(--h-row-tall)
+   ============================================================= */
+.list-group,
+.cell-list {                    /* .cell-list 是 .list-group 的旧别名 */
+  background: var(--c-bg);
+  border-radius: var(--r-m);
+  margin: 0 var(--s-16);
+  overflow: hidden;
+}
+/* 分组标题：footnote 全大写 + --c-label-2，在容器上方 8dp */
+.list-title {
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-lh);
+  font-weight: var(--t-footnote-weight);
+  letter-spacing: var(--t-footnote-tracking);
+  color: var(--c-label-2);
+  text-transform: uppercase;
+  margin: var(--s-8) var(--s-16) 0;
+}
+.cell {
+  display: flex;
+  align-items: center;
+  min-height: var(--h-row);
+  padding: var(--s-8) var(--s-16);
+  box-sizing: border-box;
+  position: relative;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+/* 带图（头像 / 封面）的行 56dp */
+.cell-tall { min-height: var(--h-row-tall); }
+/* 按下态：该行背景变 --c-fill-2（不是整行变淡） */
+.cell:active,
+.cell.press { background: var(--c-fill-2); }
+.cell-ico {
+  color: var(--c-label-2);
+  margin-right: var(--s-16);
+}
+.cell-label {
+  flex: none;
+  width: var(--comp-cell-label);
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-lh);
+  color: var(--c-label);
+}
+.cell-val {
+  flex: 1;
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-lh);
+  color: var(--c-label-2);
+  text-align: right;
+  word-break: break-all;
+}
+/* 分隔线：列表内那套 —— 1rpx + scaleY(0.5) = 视觉 0.25dp，
+   左缩进 16dp（与文字对齐，不缩到图标后面） */
+.cell-sep {
+  margin-left: var(--s-16);
+  height: var(--r-hairline);
+  background: var(--c-separator);
+  transform: scaleY(0.5);
+  transform-origin: 0 0;
+  flex: none;
+}
+/* 行尾 chevron：7×12pt，--c-label-3（只缩 cell 里的，页面其它 .i-chev 不动） */
+.cell .i-chev {
+  width: var(--comp-chev-w);
+  height: var(--comp-chev-h);
+  color: var(--c-label-3);
+}
+
+/* =============================================================
+   6. 输入框（DESIGN-SPEC 2.6）
+   底 --c-fill-2 + 10dp 圆角 + 44dp 高；聚焦不换底，加 2rpx 强调色描边
+   ============================================================= */
+.tf {
+  display: flex;
+  align-items: center;
+  height: var(--h-field);
+  padding: 0;
+  box-sizing: border-box;
+  /* 无底色：小程序的表单是「分组列表 + 行内输入」，分隔靠行发丝线。
+     原来这里是 --c-fill-2 底的圆角盒子，看起来像 web 表单。 */
+  background: transparent;
+  border-radius: var(--r-m);
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-lh);
+  color: var(--c-label);
+  box-shadow: 0 0 0 0 transparent;
+  transition: box-shadow var(--dur-fast) var(--ease);
+}
+.tf input, .tf textarea, .tf .tf-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+  background: transparent;
+}
+.tf input::placeholder, .tf textarea::placeholder { color: var(--c-placeholder); }
+.tf-focus { box-shadow: 0 0 0 var(--comp-focus-ring) var(--c-accent); }
+
+/* =============================================================
+   7. 底部抽屉 / 弹层（DESIGN-SPEC 2.7）
+   抽屉/弹层圆角 = --r-l(16dp)
+   ============================================================= */
+.sheet {
+  background: var(--c-bg-elevated);
+  border-radius: var(--r-l) var(--r-l) 0 0;
+  box-shadow: var(--e-3);
+}
+/* 把手 36×5dp。5dp 高的胶囊 = 圆角 5dp（--r-s），不需要 --r-full */
+.sheet-handle {
+  width: var(--comp-sheet-handle-w);
+  height: var(--comp-sheet-handle-h);
+  border-radius: var(--r-s);
+  background: var(--c-fill-3);
+  margin: var(--s-8) auto var(--s-12);
+}
+.dialog {
+  background: var(--c-bg-elevated);
+  border-radius: var(--r-l);
+  box-shadow: var(--e-3);
+  padding: var(--s-20);
+  box-sizing: border-box;
+}
+/* alert 标准宽 270dp（页面要固定宽时显式加） */
+.dialog-center { width: var(--comp-dialog-w); }
+.scrim {
+  position: fixed;
+  left: 0; right: 0; top: 0; bottom: 0;
+  background: var(--c-scrim);
+  z-index: 200;
+}
+
+/* =============================================================
+   8. Snackbar / 徽标 / 悬浮操作按钮
+   ============================================================= */
+.snack {
+  background: var(--c-label);
+  color: var(--c-bg);
+  border-radius: var(--r-m);
+  box-shadow: var(--e-3);
+  padding: var(--s-12) var(--s-16);
+  font-size: var(--t-subhead-size);
+  line-height: var(--t-subhead-lh);
+}
+/* 圆点 6dp：圆角 3dp = 半径的一半，几何上就是圆 */
+.badge-dot {
+  width: var(--comp-badge-dot);
+  height: var(--comp-badge-dot);
+  border-radius: var(--r-xs);
+  background: var(--c-danger);
+}
+.badge-lg {
+  min-width: var(--comp-badge);
+  height: var(--comp-badge);
+  padding: 0 var(--s-4);
+  border-radius: var(--r-s);
+  background: var(--c-danger);
+  color: var(--c-on-accent);
+  font-size: var(--t-caption-2-size);
+  line-height: var(--comp-badge);
+  font-weight: var(--fw-600);
+  text-align: center;
+  box-sizing: border-box;
+}
+/* iOS 没有 M3 的方形 FAB 语汇：这里做成 10dp 圆角矩形的主操作按钮 */
+.fab {
+  position: relative;
+  width: var(--comp-fab);
+  height: var(--comp-fab);
+  border-radius: var(--r-full);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--e-2);
+  overflow: hidden;
+  transition: background-color var(--dur-fast) var(--ease),
+              color var(--dur-fast) var(--ease);
+}
+.fab::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 0; bottom: 0;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.fab:active::after, .fab.press::after { opacity: var(--state-pressed); }
+/* 按下：底色变深 + 文字降到 25% 白 */
+.fab:active, .fab.press {
+  background: var(--c-accent-pressed);
+  color: var(--on-accent-pressed);
+}
+.fab-ext {
+  width: auto;
+  padding: 0 var(--s-20);
+  gap: var(--s-8);
+  font-size: var(--t-button-size);
+  font-weight: var(--t-button-weight);
+}
+
+/* =============================================================
+   9. 空状态（DESIGN-SPEC 2.9）
+   图标 56dp + --c-label-4；标题 headline；说明 subhead + --c-label-2
+   ============================================================= */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--s-40) var(--s-24);
+}
+.empty-ico {
+  width: var(--comp-icon-empty);
+  height: var(--comp-icon-empty);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-label-4);
+  margin-bottom: var(--s-20);
+  animation: pop var(--dur-base) var(--ease) both;
+}
+.empty-title {
+  font-size: var(--t-headline-size);
+  line-height: var(--t-headline-lh);
+  font-weight: var(--t-headline-weight);
+  letter-spacing: var(--t-headline-tracking);
+  color: var(--c-label);
+}
+.empty-desc {
+  font-size: var(--t-subhead-size);
+  line-height: var(--t-subhead-lh);
+  color: var(--c-label-2);
+  margin-top: var(--s-4);
+  text-align: center;
+}
+/* 次要按钮样式（tinted） */
+.empty-btn {
+  margin-top: var(--s-16);
+  height: auto;
+  padding: var(--s-8) var(--s-12);
+  border-radius: var(--r-s);
+  background: transparent;
+  color: var(--c-accent);
+  font-size: var(--t-subhead-size);
+  line-height: var(--t-subhead-lh);
+  font-weight: var(--fw-500);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  transition: background-color var(--dur-fast) var(--ease),
+              color var(--dur-fast) var(--ease);
+}
+/* 按下态：和 .btn 一样**不要**把底色换成中性灰 —— 它是 tint 底的 tonal 按钮，
+   按下应该是「加深 tint」。常态是 --c-accent-tint(12%)，按下用 20% 档。 */
+.empty-btn:active,
+.empty-btn.pressed { opacity: 0.5; }
+
+/* =============================================================
+   10. 分类色工具类
+   给元素挂 .cat-<key>，它和子元素就能用 --cat（实色）/ --cat-tint（12% 底）。
+   用法：背景 = var(--cat-tint)，文字/图标 = var(--cat)
+   ============================================================= */
+.cat-all     { --cat: var(--c-accent);          --cat-tint: var(--c-accent-tint); }
+.cat-script  { --cat: var(--c-cat-script);      --cat-tint: var(--c-cat-script-tint); }
+.cat-escape  { --cat: var(--c-cat-escape);      --cat-tint: var(--c-cat-escape-tint); }
+.cat-esports { --cat: var(--c-cat-esports);     --cat-tint: var(--c-cat-esports-tint); }
+.cat-sport   { --cat: var(--c-cat-sport);       --cat-tint: var(--c-cat-sport-tint); }
+.cat-meal    { --cat: var(--c-cat-meal);        --cat-tint: var(--c-cat-meal-tint); }
+.cat-travel  { --cat: var(--c-cat-travel);      --cat-tint: var(--c-cat-travel-tint); }
+.cat-study   { --cat: var(--c-cat-study);       --cat-tint: var(--c-cat-study-tint); }
+.cat-other   { --cat: var(--c-cat-other);       --cat-tint: var(--c-cat-other-tint); }
+/* 分类色 + 旧变量名（v3 页面在用自己的 wxss 取 --cat-c / --cat-o） */
+.cat-all, .cat-script, .cat-escape, .cat-esports, .cat-sport,
+.cat-meal, .cat-travel, .cat-study, .cat-other {
+  --cat-c: var(--cat-tint);
+  --cat-o: var(--cat);
+}
+/* 分类 chip：选中后用该玩法自己的 tint 底 + 实色字
+   （提权是为了压过页面里 v3 的 `background: var(--cat)` 实心写法） */
+.chip-cat.chip-on,
+.chip.chip-cat.chip-on {
+  background: var(--cat-tint);
+  color: var(--cat);
+}
+
+/* =============================================================
+   11. 学校色身份（圈子页 / 我的页的 hero 卡）
+   同一所学校稳定命中同一组；平涂 tint 底 + 实色字
+   ============================================================= */
+.hero-0 { background: var(--c-accent-tint);        color: var(--c-accent); }
+.hero-1 { background: var(--c-cat-esports-tint);   color: var(--c-cat-esports); }
+.hero-2 { background: var(--c-cat-script-tint);    color: var(--c-cat-script); }
+.hero-3 { background: var(--c-cat-sport-tint);     color: var(--c-cat-sport); }
+.hero-4 { background: var(--c-cat-meal-tint);      color: var(--c-cat-meal); }
+.hero-5 { background: var(--c-cat-travel-tint);    color: var(--c-cat-travel); }
+.hero-6 { background: var(--c-cat-study-tint);     color: var(--c-cat-study); }
+.hero-7 { background: var(--c-cat-escape-tint);    color: var(--c-cat-escape); }
+.hero-8 { background: var(--c-cat-script-tint);    color: var(--c-cat-script); }
+.hero-9 { background: var(--c-cat-other-tint);     color: var(--c-cat-other); }
+
+/* =============================================================
+   12. v3 遗留类名（页面在用，迁移完成后删除）
+   ============================================================= */
+.btn-elevated {
+  background: var(--c-bg);
+  color: var(--c-accent);
+  box-shadow: var(--e-1);
+}

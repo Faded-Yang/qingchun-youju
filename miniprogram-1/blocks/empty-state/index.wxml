@@ -1,0 +1,16 @@
+<!-- 空态。排版全部复用 components.wxss 的 .empty / .empty-ico / .empty-title /
+     .empty-desc / .empty-btn（DESIGN-SPEC 2.9），组件只负责取值和事件。 -->
+<view class="empty {{extClass}}">
+  <view wx:if="{{icon}}" class="empty-ico">
+    <view class="i {{icon}} es-ico"></view>
+  </view>
+  <view wx:if="{{title}}" class="empty-title">{{title}}</view>
+  <view wx:if="{{desc}}" class="empty-desc">{{desc}}</view>
+  <view
+    wx:if="{{btnText}}"
+    class="empty-btn"
+    hover-class="pressed"
+    hover-start-time="0"
+    bindtap="onAction"
+  >{{btnText}}</view>
+</view>

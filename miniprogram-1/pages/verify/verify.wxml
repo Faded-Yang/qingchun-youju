@@ -1,0 +1,135 @@
+<view class="page" style="--safe-b: {{safeBottom}}px">
+  <navigation-bar title="实名认证" back="{{true}}" scrolled="{{navScrolled}}"></navigation-bar>
+
+  <scroll-view class="scroller" scroll-y bindscroll="onScroll">
+    <view wx:if="{{loading}}" class="vf-center">
+      <view class="spinner"></view>
+    </view>
+
+    <!-- 拉档案失败：**不能**渲染成「未认证」—— 那会让已认证的用户以为自己掉了认证。
+         区分「真的没认证」和「压根没拉到」，后者给重试入口。 -->
+    <empty-state
+      wx:elif="{{loadError}}"
+      icon="i-x-c"
+      title="没能加载认证状态"
+      desc="可能是网络问题，或服务暂时不可用。请重试，不要贸然重新提交材料"
+      btnText="重新加载"
+      bind:action="init"
+    ></empty-state>
+
+    <block wx:else>
+      <!-- ============ 已认证：一所学校一个分组，组内是 iOS 的设置行 ============ -->
+      <block wx:if="{{verifications.length}}">
+        <section-header title="我的认证"></section-header>
+
+        <block wx:for="{{verifications}}" wx:key="school">
+          <view class="list-group vf-group">
+            <!-- 行 1：校名 + 状态标签（tagTone：success / warning / danger） -->
+            <list-item
+              variant="text"
+              title="{{item.school}}"
+              tagText="{{item.statusText}}"
+              tagTone="{{item.statusTone}}"
+            ></list-item>
+            <list-item
+              variant="text"
+              title="学号"
+              value="{{item.studentNo || '—'}}"
+            ></list-item>
+            <list-item
+              variant="text"
+              title="认证方式"
+              value="{{item.wayText}}"
+              last="{{true}}"
+            ></list-item>
+          </view>
+
+          <!-- 驳回原因：组下方的一句红字注释，不是一个彩色块 -->
+          <view wx:if="{{item.status === 'rejected'}}" class="vf-note vf-note-danger">
+            <view class="i i-s i-x-c vf-note-ico"></view>
+            <view class="vf-note-tx">{{item.rejectReason || '资料不清晰，请重新提交'}}</view>
+          </view>
+        </block>
+
+        <view class="vf-actions">
+          <view class="btn btn-ghost" hover-class="press" hover-start-time="0" bindtap="addVerify">
+            <view class="i i-plus vf-btn-ico"></view>添加认证
+          </view>
+        </view>
+
+        <view class="vf-note">
+          <view class="i i-s i-shield vf-note-ico"></view>
+          <view class="vf-note-tx">最近一次通过认证的学校决定你所在的圈子。认证资料仅用于核验本校身份，不会对外展示学号等敏感信息。</view>
+        </view>
+      </block>
+
+      <!-- ============ 未认证 ============ -->
+      <block wx:else>
+        <!-- 认证学校 -->
+        <view class="list-group vf-group vf-first">
+          <list-item
+            variant="text"
+            title="认证学校"
+            value="{{school || '请选择你的学校'}}"
+            arrow="{{true}}"
+            last="{{true}}"
+            bind:tap="goPickSchool"
+          ></list-item>
+        </view>
+
+        <!-- 认证方式：图标 + 主文字 + 说明 + 箭头（list-item variant="action"） -->
+        <section-header title="认证方式"></section-header>
+        <view class="list-group">
+          <list-item
+            wx:if="{{schoolMailEnabled}}"
+            variant="action"
+            icon="i-mail"
+            title="学校邮箱认证"
+            sub="收到验证码即可通过，不用等人工审核"
+            arrow="{{true}}"
+            bind:tap="goMailVerify"
+          ></list-item>
+          <list-item
+            variant="action"
+            icon="i-doc"
+            title="个人证件认证"
+            sub="上传证件照片，等待人工审核"
+            arrow="{{true}}"
+            last="{{true}}"
+            bind:tap="goForm"
+          ></list-item>
+        </view>
+        <view class="vf-note">
+          <view class="vf-note-tx">上传录取通知书 / 学生证 / 校园卡 / 学位证 / 毕业证照片，仅用于核验本校学生身份，将严格保密。</view>
+        </view>
+
+        <!-- 为什么要认证 -->
+        <section-header title="为什么要认证"></section-header>
+        <view class="list-group vf-lines">
+          <view class="cell vf-line">
+            <view class="vf-line-tx">组局要线下见面，确认对方是本校同学，能大幅降低安全风险</view>
+          </view>
+          <view class="cell vf-line">
+            <view class="vf-line-tx">只有本校认证用户才能看到本校圈子里的组局，避免校外人员混入</view>
+          </view>
+        </view>
+
+        <!-- 认证权益 -->
+        <section-header title="认证后有什么权益"></section-header>
+        <view class="list-group vf-lines">
+          <view class="cell vf-line">
+            <view class="vf-line-tx">获得「已认证」标识，发布和报名都更容易被信任</view>
+          </view>
+          <view class="cell vf-line">
+            <view class="vf-line-tx">可以发布组局、报名别人的组局</view>
+          </view>
+          <view class="cell vf-line">
+            <view class="vf-line-tx">可以进入组局群聊，出发前和大家约时间地点</view>
+          </view>
+        </view>
+      </block>
+
+      <view class="vf-space"></view>
+    </block>
+  </scroll-view>
+</view>

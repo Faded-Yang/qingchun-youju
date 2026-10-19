@@ -1,0 +1,61 @@
+/* =============================================================
+   选择学校 · Apple 系 v4
+   -------------------------------------------------------------
+   · 搜索 = iOS 搜索栏：--c-fill-2 底 + --r-m 圆角 + 无描边（不是 M3 胶囊 Search Bar）
+   · 列表 = .list-group + list-item variant="text"：整组一个白容器 + 行间发丝线
+     （原来是「一块一块的圆角卡片 + M3 List 分隔线」，已收敛成一组）
+   · 分组标题 = section-header（footnote 全大写 + --c-label-2），不再是 primary 色的
+     M3 title-small
+   已删除：.sp-sec / .sp-list / .sp-row / .sp-badge 首字方块 / .sp-check / .sp-chev
+   ============================================================= */
+
+/* ---------- 搜索栏（滚动区之外，天然吸顶） ---------- */
+.sp-search {
+  flex: none;
+  padding: var(--s-8) var(--s-16) var(--s-12);
+}
+.sp-box {
+  display: flex;
+  align-items: center;
+  height: var(--h-field);
+  padding: 0 var(--s-12);
+  box-sizing: border-box;
+  background: var(--c-fill-2);
+  border-radius: var(--r-m);
+}
+.sp-search-ico {
+  color: var(--c-label-2);
+  margin-right: var(--s-8);
+}
+.sp-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-lh);
+  color: var(--c-label);
+}
+.sp-ph { color: var(--c-placeholder); }
+/* 清除按钮：iOS 是灰底小圆叉 */
+.sp-clear {
+  flex: none;
+  width: var(--comp-icon-s);
+  height: var(--comp-icon-s);
+  border-radius: var(--r-full);
+  background: var(--c-label-3);
+  color: var(--c-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sp-clear-ico {
+  width: var(--s-12);
+  height: var(--s-12);
+}
+
+/* 搜索态的第一组：紧贴搜索栏下方留一点呼吸位
+   （覆盖 .list-group 的属性要提一级权重：注入顺序在小程序里没有保证） */
+.list-group.sp-first { margin-top: var(--s-16); }
+
+/* ---------- 底部留白：绝不退回 env()，--safe-b 由 JS 注入 ---------- */
+.sp-space { height: calc(var(--h-tabbar) + var(--safe-b, 0px) + var(--s-8)); }

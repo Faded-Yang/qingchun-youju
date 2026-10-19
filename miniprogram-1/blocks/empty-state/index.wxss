@@ -1,0 +1,6 @@
+/* 空态。只有一条：内层 .i 要撑到空态图标档（56dp），
+   .empty-ico 只管居中与颜色，尺寸得给到里面的 mask 元素。 */
+.es-ico {
+  width: var(--comp-icon-empty);
+  height: var(--comp-icon-empty);
+}

@@ -1,0 +1,88 @@
+<view class="page" style="--safe-b: {{safeBottom}}px">
+  <navigation-bar title="{{act ? act.title : '组局群聊'}}" back="{{true}}" scrolled="{{navScrolled}}"></navigation-bar>
+
+  <!-- 房间说明：白底信息行 + 底部发丝线（不是卡片） -->
+  <view class="ct-head" wx:if="{{act}}">
+    <view class="ct-head-tx">
+      <view class="ct-head-title">{{act.count}}/{{act.needNum}} 人</view>
+      <view class="ct-head-sub">只有发起人和已报名的同学能看到这里</view>
+    </view>
+    <view class="btn btn-text btn-sm ct-head-more" hover-class="press" hover-start-time="0" bindtap="goDetail">组局详情</view>
+  </view>
+
+  <!-- 禁言：warning tint。文案来自 utils/error.js 的 BANNED，页面不写死 -->
+  <view wx:if="{{banned}}" class="ct-ban">
+    <view class="i i-shield ct-ban-ico"></view>
+    <view class="ct-ban-tx">{{banText}}</view>
+  </view>
+
+  <!-- 消息列表 -->
+  <scroll-view
+    class="ct-scroll"
+    scroll-y
+    scroll-into-view="{{intoView}}"
+    scroll-with-animation
+    bindscroll="onScroll"
+  >
+    <view wx:if="{{loading}}" class="ct-loading">
+      <view class="spinner"></view>
+      <view class="ct-loading-tx">正在进入群聊…</view>
+    </view>
+
+    <!-- 进不去房间（NOT_MEMBER 等）：文案走 utils/error.js -->
+    <empty-state
+      wx:elif="{{errorText}}"
+      icon="i-chat"
+      title="{{errorText}}"
+      desc="{{errorHint}}"
+      btnText="去看组局详情"
+      extClass="fade"
+      bind:action="goDetail"
+    ></empty-state>
+
+    <empty-state
+      wx:elif="{{!list.length}}"
+      icon="i-chat"
+      title="还没有人说话"
+      desc="先打个招呼，约一下集合时间和地点吧"
+      extClass="fade"
+    ></empty-state>
+
+    <view wx:else class="ct-list">
+      <view wx:for="{{list}}" wx:key="_id" id="m{{item._id}}" class="ct-row {{item.mine ? 'mine' : ''}}">
+        <image wx:if="{{item.avatar}}" class="ct-avatar" src="{{item.avatar}}" mode="aspectFill"></image>
+        <view wx:else class="ct-avatar ct-avatar-l">{{item.initial}}</view>
+        <view class="ct-main">
+          <view class="ct-meta">
+            <text class="ct-nick">{{item.nick}}</text>
+            <text class="ct-time">{{item.timeText}}</text>
+          </view>
+          <view class="ct-bubble">{{item.text}}</view>
+        </view>
+      </view>
+      <view class="ct-bottom-space"></view>
+    </view>
+  </scroll-view>
+
+  <!-- 输入栏：--c-fill-2 底 + 顶部 1rpx 发丝线；输入框全圆角；发送 = 主按钮 -->
+  <view class="ct-bar">
+    <input
+      class="ct-input"
+      value="{{input}}"
+      placeholder="{{banned ? '你当前被禁言' : '说点什么…'}}"
+      placeholder-class="ct-ph"
+      disabled="{{!!banned}}"
+      confirm-type="send"
+      confirm-hold
+      maxlength="200"
+      bindinput="onInput"
+      bindconfirm="send"
+    />
+    <view
+      class="btn btn-filled ct-send {{input && !banned ? '' : 'disabled'}}"
+      hover-class="press"
+      hover-start-time="0"
+      bindtap="send"
+    >发送</view>
+  </view>
+</view>

@@ -1,0 +1,9 @@
+<!-- 底部固定操作栏。默认插槽放按钮（一般 1~2 个）。
+     安全区自己处理：--safe-b 由页面根节点用 utils/insets.js 注入 ——
+     绝不用 env()，它在安卓上恒为 0，按钮会贴到系统手势条上。 -->
+<view class="ab {{extClass}}">
+  <view class="hairline"></view>
+  <view class="ab-in">
+    <slot></slot>
+  </view>
+</view>

@@ -1,0 +1,78 @@
+<view class="page" style="--safe-b: {{safeBottom}}px">
+  <navigation-bar title="我的组局" back="{{true}}" scrolled="{{navScrolled}}"></navigation-bar>
+
+  <!-- 分段控件：mylist 是「我的」下的子页，两段仍然是最好的切分方式。
+       样式全部来自 .seg（已是 iOS 风格），页面不覆盖它的底色/圆角/高度 -->
+  <view class="tabs">
+    <view class="seg n2">
+      <view class="seg-ind" style="transform: translateX({{kind === 'publish' ? 0 : 100}}%)"></view>
+      <view
+        class="seg-item {{kind === 'publish' ? 'seg-on' : ''}}"
+        hover-class="pressed"
+        hover-start-time="0"
+        data-kind="publish"
+        bindtap="onKind"
+      >我发布的</view>
+      <view
+        class="seg-item {{kind === 'join' ? 'seg-on' : ''}}"
+        hover-class="pressed"
+        hover-start-time="0"
+        data-kind="join"
+        bindtap="onKind"
+      >我参与的</view>
+    </view>
+  </view>
+
+  <scroll-view
+    class="mylist-scroll"
+    scroll-y
+    refresher-enabled
+    refresher-triggered="{{refreshing}}"
+    bindrefresherrefresh="onRefresh"
+    bindscrolltolower="onMore"
+    bindscroll="onScroll"
+  >
+    <!-- 骨架屏：形状对齐 list-item(cover)（白分组容器 + 176rpx 行 + 大封面），加载完不跳 -->
+    <view wx:if="{{!ready}}" class="list-group mylist-group">
+      <view wx:for="{{[1, 2, 3]}}" wx:key="*this" class="cell sk-row">
+        <view class="sk-cover sk-shine"></view>
+        <view class="sk-lines">
+          <view class="sk-line sk-shine"></view>
+          <view class="sk-line sk-line-2 sk-shine"></view>
+        </view>
+      </view>
+    </view>
+
+    <block wx:elif="{{list.length}}">
+      <view class="list-group mylist-group">
+        <list-item
+          wx:for="{{list}}"
+          wx:key="_id"
+          variant="cover"
+          index="{{index}}"
+          title="{{item.rowTitle}}"
+          sub="{{item.rowSub}}"
+          tagText="{{item.rowTag}}"
+          tagTone="{{item.rowTone}}"
+          cat="{{item.type}}"
+          arrow="{{true}}"
+          last="{{index === list.length - 1}}"
+          bind:tap="goDetail"
+        ></list-item>
+      </view>
+      <view class="pad-tabbar">
+        <view class="load-more">{{hasMore ? (loading ? '加载中…' : '上拉加载更多') : '— 没有更多了 —'}}</view>
+      </view>
+    </block>
+
+    <empty-state
+      wx:else
+      icon="{{empty.icon}}"
+      title="{{empty.title}}"
+      desc="{{empty.desc}}"
+      btnText="{{empty.btn}}"
+      extClass="fade"
+      bind:action="emptyAction"
+    ></empty-state>
+  </scroll-view>
+</view>

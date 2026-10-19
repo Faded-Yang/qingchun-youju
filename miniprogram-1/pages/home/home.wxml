@@ -1,0 +1,142 @@
+<view class="page" style="--safe-b: {{safeBottom}}px">
+  <!-- 范围切换（全部 / 同校）收进导航栏右侧：原来它是单独一行，
+       和搜索、分类筛选叠成三行 chrome，把内容挤到下半屏。 -->
+  <navigation-bar title="组局" back="{{false}}" scrolled="{{navScrolled}}">
+    <view slot="right" class="hf-scope" hover-class="press" hover-start-time="0" bindtap="onScopeToggle">
+      <view class="i {{scope === 'all' ? 'i-people' : 'i-shield'}} hf-scope-ico"></view>
+      <text class="hf-scope-t">{{scope === 'all' ? '全部' : '同校'}}</text>
+    </view>
+  </navigation-bar>
+
+  <!-- 顶部：搜索 + 消息铃铛（在滚动区之外，天然吸顶） -->
+  <view class="hf-head">
+    <view class="hf-search {{focus ? 'hf-search-focus' : ''}}">
+      <view class="i i-search hf-search-ico"></view>
+      <input
+        class="hf-search-input"
+        placeholder="搜玩法 / 地点 / 关键词"
+        placeholder-class="hf-search-ph"
+        value="{{keyword}}"
+        confirm-type="search"
+        bindinput="onKeyword"
+        bindconfirm="onSearch"
+        bindfocus="onFocus"
+        bindblur="onBlur"
+      />
+      <view
+        wx:if="{{keyword}}"
+        class="hf-search-x tap"
+        hover-class="press"
+        hover-start-time="0"
+        bindtap="onClearKeyword"
+      >
+        <view class="i i-x"></view>
+      </view>
+    </view>
+
+    <view class="bell tap" hover-class="press" hover-start-time="0" bindtap="goMessages">
+      <view class="i i-bell"></view>
+      <view wx:if="{{unread > 0}}" class="badge-dot bell-dot"></view>
+    </view>
+  </view>
+
+  <!-- 认证引导：白条 + 强调色圆角方块图标 -->
+  <view
+    wx:if="{{profile && profile.verifyStatus !== 'verified'}}"
+    class="hf-verify sl"
+    hover-class="press"
+    hover-start-time="0"
+    bindtap="goVerify"
+  >
+    <view class="hf-verify-tile">
+      <view class="i i-shield"></view>
+    </view>
+    <view class="hf-verify-tx">
+      <view class="hf-verify-t">完成校园认证，解锁发布与报名</view>
+      <view class="hf-verify-s">同校同学的组局，认证后就能看到</view>
+    </view>
+    <view class="i i-chev hf-verify-chev"></view>
+  </view>
+
+  <!-- 类型筛选：chip-row（选中态 = 该玩法的 tint 底 + 实色字） -->
+  <chip-row
+    extClass="hf-chips"
+    items="{{types}}"
+    active="{{activeType}}"
+    bind:change="onType"
+  ></chip-row>
+
+  <!-- 列表 -->
+  <scroll-view
+    class="hf-feed"
+    scroll-y
+    refresher-enabled
+    refresher-triggered="{{refreshing}}"
+    bindrefresherrefresh="onRefresh"
+    bindscrolltolower="onMore"
+    bindscroll="onScroll"
+  >
+    <!-- 骨架屏：形状对齐 list-item(thumb) 的行，避免加载完成时跳一下 -->
+    <view wx:if="{{!ready}}" class="hf-sk-wrap">
+      <view class="list-group">
+        <view wx:for="{{[1, 2, 3, 4, 5]}}" wx:key="*this" class="cell li-sk-row">
+          <view class="sk-shine li-sk-thumb"></view>
+          <view class="li-sk-main">
+            <view class="sk-shine li-sk-l1"></view>
+            <view class="sk-shine li-sk-l2"></view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <block wx:elif="{{list.length}}">
+      <view class="hf-list space-fab">
+        <view class="list-group">
+          <list-item
+            wx:for="{{list}}"
+            wx:key="_id"
+            variant="thumb"
+            index="{{index}}"
+            title="{{item.rowTitle}}"
+            sub="{{item.rowSub}}"
+            value="{{item.rowValue}}"
+            icon="{{item.rowIcon}}"
+            thumbText="{{item.typeName}}"
+            cat="{{item.type}}"
+            tagText="{{item.rowTag}}"
+            tagTone="{{item.rowTone}}"
+            last="{{index === list.length - 1}}"
+            bind:tap="goDetail"
+          ></list-item>
+        </view>
+        <view class="load-more">{{hasMore ? (loading ? '加载中…' : '上拉加载更多') : '— 到底啦，去发布一个吧 —'}}</view>
+      </view>
+    </block>
+
+    <!-- 请求失败：把「连不上服务器」和「确实没有数据」分开 -->
+    <empty-state
+      wx:elif="{{loadError}}"
+      icon="i-x-c"
+      title="没能连上服务器"
+      desc="可能是网络问题，或服务暂时不可用，稍后再试"
+      btnText="重新加载"
+      extClass="fade"
+      bind:action="reload"
+    ></empty-state>
+
+    <empty-state
+      wx:else
+      icon="i-search"
+      title="没有找到相关组局"
+      desc="换个关键词试试，或者由你发起第一个"
+      btnText="发起组局"
+      extClass="fade"
+      bind:action="goPublish"
+    ></empty-state>
+  </scroll-view>
+
+  <!-- 悬浮发布：56dp 正圆 + 图标，不再用带文字的大色块（那会盖住列表且抢主视觉） -->
+  <view class="fab hf-fab" hover-class="press" hover-start-time="0" bindtap="goPublish">
+    <view class="i i-plus hf-fab-ico"></view>
+  </view>
+</view>

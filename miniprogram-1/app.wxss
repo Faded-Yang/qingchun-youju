@@ -1,0 +1,12 @@
+/* =============================================================
+   Design System v4 · 纯 Apple 系
+   -------------------------------------------------------------
+   本文件只做 import，不再承载任何规则。
+     1) tokens.wxss      —— _tools/gen-tokens.js 生成，勿手改
+     2) base.wxss        —— 页面重置 / 排版 / 颜色 / 图标 / 状态层 / 骨架屏
+     3) components.wxss  —— DESIGN-SPEC 第 2 节的组件配方
+   wxss 的 @import 路径相对当前文件，带 ./ 更稳。
+   ============================================================= */
+@import "./styles/tokens.wxss";
+@import "./styles/base.wxss";
+@import "./styles/components.wxss";

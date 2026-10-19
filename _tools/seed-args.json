@@ -1,0 +1,32 @@
+[
+    {
+        "days":  1,
+        "title":  "东区体育馆打羽毛球，缺 2 人",
+        "location":  "清华大学东区体育馆",
+        "type":  "sport",
+        "needNum":  6,
+        "costMode":  "aa",
+        "costAmount":  0,
+        "desc":  "每周三固定局，新手也欢迎，拍子可以借。"
+    },
+    {
+        "days":  2,
+        "title":  "五道口新开的日料，AA 探店",
+        "location":  "五道口购物中心 3F",
+        "type":  "meal",
+        "needNum":  4,
+        "costMode":  "aa",
+        "costAmount":  0,
+        "desc":  "人均 80 左右，晚上 7 点店里见。"
+    },
+    {
+        "days":  3,
+        "title":  "周末硬核推理本，就差一位",
+        "location":  "中关村大街 27 号剧本杀店",
+        "type":  "script",
+        "needNum":  6,
+        "costMode":  "fixed",
+        "costAmount":  128,
+        "desc":  "《年轮》六人本，缺一个逻辑担当。"
+    }
+]

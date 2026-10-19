@@ -1,0 +1,11 @@
+<!-- 页面大标题区。标题排版直接复用 .t-large-title / .t-title-1，
+     右侧插槽放头像、图标按钮之类。 -->
+<view class="ph {{extClass}}">
+  <view class="ph-main">
+    <view class="ph-title {{big ? 't-large-title' : 't-title-1'}}">{{title}}</view>
+    <view wx:if="{{sub}}" class="ph-sub">{{sub}}</view>
+  </view>
+  <view class="ph-right">
+    <slot name="right"></slot>
+  </view>
+</view>

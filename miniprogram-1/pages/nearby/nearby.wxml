@@ -1,0 +1,131 @@
+<view class="page" style="--safe-b: {{safeBottom}}px">
+  <navigation-bar title="附近组局" back="{{false}}"></navigation-bar>
+
+  <view class="nb-wrap">
+    <map
+      id="nbMap"
+      class="nb-map"
+      longitude="{{center.lng}}"
+      latitude="{{center.lat}}"
+      scale="{{scale}}"
+      markers="{{markers}}"
+      show-location="{{located}}"
+      enable-rotate="{{false}}"
+      enable-overlooking="{{false}}"
+      bindmarkertap="onMarkerTap"
+      bindregionchange="onRegionChange"
+    ></map>
+
+    <!-- 搜索半径：每个 chip 自己浮在地图上（选中 = 强调色 tint 底 + 实色字），
+         不再做「毛玻璃胶囊套一圈 chip」的容器 -->
+    <view class="nb-radius">
+      <view
+        wx:for="{{radiusOptions}}"
+        wx:key="v"
+        class="chip nb-rchip {{radius === item.v ? 'chip-on' : ''}}"
+        hover-class="press"
+        hover-start-time="0"
+        hover-stay-time="80"
+        data-v="{{item.v}}"
+        bindtap="onRadius"
+      >{{item.t}}</view>
+    </view>
+
+    <!-- 拖动地图后出现 -->
+    <view class="btn btn-sm nb-here" hover-class="nb-here-press" hover-start-time="0" bindtap="searchHere">
+      <view class="i i-search nb-here-ico"></view>
+      <text>在此区域搜索</text>
+    </view>
+
+    <!-- 底部抽屉 -->
+    <!-- 外层只负责定位与让位：这里【绝对不要】加 overflow:hidden 裁剪。
+         裁剪的后果有两个，都是坏的：
+           ① 收起的卡片会被剪成「上圆角、下方角」，形状很怪
+           ② 卡片下沿与 tabBar 之间必然留出一条缝，地图从缝里透出来
+         所以改成「不裁剪 + 让 tabBar 盖住卡片下半部分」：卡片保持四角完整圆角，
+         整块往下平移后，超出的部分由 tabBar 覆盖（tabBar 是 fixed + z-index 100，
+         天然在页面内容之上），缝也就不存在了。 -->
+    <view class="nb-clip {{sheetOpen ? 'open' : ''}}">
+      <view class="nb-sheet {{sheetOpen ? 'open' : 'collapsed'}}">
+        <!-- 头部整条是「展开/收起」的点击判定区。
+             这里【故意不加 .sl / hover-class】：
+             加状态层会在整条上叠一层 12% 的当前色，视觉上就是一大块深灰色，
+             实机反馈很脏。判定区大、可点即可，不需要整条高亮。 -->
+        <view class="nb-head" bindtap="toggleSheet">
+          <view class="nb-head-tx">
+            <view class="nb-head-title">
+              <block wx:if="{{loading}}">正在查找附近的组局…</block>
+              <block wx:elif="{{hint}}">没能加载附近组局</block>
+              <block wx:elif="{{list.length}}">附近 {{list.length}} 个组局</block>
+              <block wx:else>附近暂无组局</block>
+            </view>
+            <view class="nb-head-sub">{{locationText || '按距离由近到远'}}</view>
+          </view>
+          <view class="i i-chev nb-head-chev"></view>
+        </view>
+
+        <!-- 定位降级说明：告诉用户卡在哪一步，并给一个重试入口 -->
+        <view wx:if="{{locNotice}}" class="nb-notice sl" hover-class="press" hover-start-time="0" catchtap="retryLocate">
+          <view class="i i-locate nb-notice-ico"></view>
+          <text class="nb-notice-tx">{{locNotice}}</text>
+          <text class="nb-notice-btn">重试</text>
+        </view>
+
+        <view class="nb-list">
+          <scroll-view class="nb-scroll" scroll-y>
+            <block wx:if="{{list.length}}">
+              <list-item
+                wx:for="{{list}}"
+                wx:key="_id"
+                variant="thumb"
+                index="{{index}}"
+                title="{{item.rowTitle}}"
+                sub="{{item.rowSub}}"
+                thumbText="{{item.typeName}}"
+                cat="{{item.type}}"
+                tagText="{{item.rowTag}}"
+                tagTone="{{item.rowTone}}"
+                extClass="{{activeId === item._id ? 'nb-on' : ''}}"
+                last="{{index === list.length - 1}}"
+                data-id="{{item._id}}"
+                bind:tap="focusItem"
+              >
+                <!-- 行尾的「详情」：catchtap 拦在这里，不再冒泡到行上的选中逻辑 -->
+                <view
+                  slot="right"
+                  class="btn btn-sm btn-tonal nb-go"
+                  hover-class="press"
+                  hover-start-time="0"
+                  catchtap="goDetail"
+                  data-id="{{item._id}}"
+                >详情</view>
+              </list-item>
+            </block>
+
+            <view wx:elif="{{loading}}" class="nb-state">
+              <view class="spinner"></view>
+              <view class="nb-state-tx">正在查找附近的组局…</view>
+            </view>
+
+            <empty-state
+              wx:else
+              icon="i-map"
+              title="{{hint || '附近还没有人组局'}}"
+              desc="{{hint ? '换个范围或稍后再试' : '把范围放宽一点，或者由你发起第一个'}}"
+              btnText="我来发布"
+              bind:action="goPublish"
+            ></empty-state>
+          </scroll-view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 回定位：iOS 风格圆形按钮（--c-bg-elevated 底 + --e-2 阴影 + --r-full） -->
+    <view class="nb-locate sl" hover-class="press" hover-start-time="0" bindtap="relocate">
+      <view class="i i-locate nb-locate-ico"></view>
+    </view>
+  </view>
+
+  <!-- 隐私协议弹窗：本页会调用 wx.getLocation -->
+  <privacy-popup />
+</view>

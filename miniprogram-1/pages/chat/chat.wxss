@@ -1,0 +1,236 @@
+/* =============================================================
+   组局群聊 · Apple 系 v4
+   -------------------------------------------------------------
+   依据：_research/DESIGN-SPEC.md §2 / _research/PAGE-PLAN.md（chat 行）
+   · 我方气泡 = --c-accent 底 + --c-on-accent 字
+   · 对方气泡 = --c-fill 底 + --c-label 字
+   · 气泡整体 --r-l(16dp)，**贴发送方那一侧的上角收小到 --r-s(5dp)**
+     —— iOS 会话气泡的规则；气泡没有阴影
+   · 输入栏 = --c-fill-2 底 + 顶部 1rpx 发丝线；输入框 --r-full；
+     发送按钮直接复用主按钮（.btn .btn-filled），页面不重造按钮几何
+   -------------------------------------------------------------
+   纪律：颜色/字号/圆角/间距/时长一律 var(--*)；可点元素用基元自带的
+   状态层（.btn / hover-class="press"），页面里不写 .press { background }；
+   分隔线用 ::before（::after 是项目统一的状态层 .sl 的位置）。
+   ============================================================= */
+
+/* ---------- 房间说明行 ---------- */
+.ct-head {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-8);
+  padding: var(--s-8) var(--s-16);
+  background: var(--c-bg);
+}
+.ct-head::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--r-hairline);
+  background: var(--c-separator);
+  transform: scaleY(0.5);
+  transform-origin: 0 100%;
+  pointer-events: none;
+}
+.ct-head-tx { flex: 1; min-width: 0; }
+.ct-head-title {
+  font-size: var(--t-headline-size);
+  line-height: var(--t-headline-lh);
+  font-weight: var(--t-headline-weight);
+  letter-spacing: var(--t-headline-tracking);
+  color: var(--c-label);
+}
+.ct-head-sub {
+  margin-top: var(--s-4);
+  font-size: var(--t-caption-1-size);
+  line-height: var(--t-caption-1-lh);
+  letter-spacing: var(--t-caption-1-tracking);
+  color: var(--c-label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 纯文字按钮：几何/字色/按下态全部来自 .btn .btn-text，
+   这里只把它贴到右边缘（文字右边界与左文字对齐） */
+.btn.ct-head-more {
+  flex: none;
+  padding: 0;
+}
+
+/* ---------- 禁言横幅：warning tint ---------- */
+.ct-ban {
+  flex: none;
+  display: flex;
+  align-items: center;
+  margin: var(--s-8) var(--s-16) 0;
+  padding: var(--s-8) var(--s-12);
+  border-radius: var(--r-m);
+  background: var(--c-warning-tint);
+  color: var(--c-warning);
+}
+.ct-ban-ico {
+  flex: none;
+  width: var(--comp-icon-s);
+  height: var(--comp-icon-s);
+  margin-right: var(--s-8);
+}
+.ct-ban-tx {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-lh);
+  letter-spacing: var(--t-footnote-tracking);
+}
+
+.ct-scroll { flex: 1; min-height: 0; }
+
+.ct-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--s-40) var(--s-24);
+}
+.ct-loading-tx {
+  margin-top: var(--s-12);
+  font-size: var(--t-subhead-size);
+  line-height: var(--t-subhead-lh);
+  color: var(--c-label-2);
+}
+
+.ct-list { padding: var(--s-12) var(--s-16) 0; }
+
+/* ---------- 消息行 ---------- */
+.ct-row {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: var(--s-16);
+}
+.ct-row.mine { flex-direction: row-reverse; }
+
+.ct-avatar {
+  flex: none;
+  width: var(--comp-icon-l);
+  height: var(--comp-icon-l);
+  border-radius: var(--r-full);
+  background: var(--c-fill-2);
+}
+.ct-avatar-l {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--c-fill);
+  color: var(--c-label-2);
+  font-size: var(--t-caption-1-size);
+  line-height: var(--t-caption-1-lh);
+  font-weight: var(--fw-600);
+}
+
+.ct-main {
+  flex: 1;
+  min-width: 0;
+  margin: 0 var(--s-8);
+  display: flex;
+  flex-direction: column;
+}
+.ct-row.mine .ct-main { align-items: flex-end; }
+
+.ct-meta {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--s-4);
+}
+.ct-nick {
+  font-size: var(--t-caption-1-size);
+  line-height: var(--t-caption-1-lh);
+  letter-spacing: var(--t-caption-1-tracking);
+  color: var(--c-label-2);
+}
+.ct-time {
+  margin-left: var(--s-8);
+  font-size: var(--t-caption-2-size);
+  line-height: var(--t-caption-2-lh);
+  letter-spacing: var(--t-caption-2-tracking);
+  color: var(--c-label-3);
+}
+
+/* ---------- 气泡 ----------
+   整体 --r-l；贴着发送方那一侧的上角收到 --r-s。
+   对方在左 → 收左上角；我方在右 → 收右上角。无阴影。 */
+.ct-bubble {
+  display: inline-block;
+  max-width: 100%;
+  padding: var(--s-8) var(--s-12);
+  border-radius: var(--r-l);
+  border-top-left-radius: var(--r-s);
+  background: var(--c-fill);
+  color: var(--c-label);
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-lh);
+  letter-spacing: var(--t-body-tracking);
+  word-break: break-all;
+  box-shadow: none;
+  animation: pop var(--dur-base) var(--ease) both;
+}
+.ct-row.mine .ct-bubble {
+  border-top-left-radius: var(--r-l);
+  border-top-right-radius: var(--r-s);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+.ct-bottom-space { height: var(--s-16); }
+
+/* ---------- 输入栏 ---------- */
+.ct-bar {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: var(--h-button);
+  padding: var(--s-8) var(--s-16) calc(var(--s-8) + var(--safe-b, 0px));
+  /* 输入栏用页面底色、输入框用 fill-2 —— 两者**要有一档色差**。
+     一开始两处都用 fill-2，结果输入框糊在栏里，只靠 alpha 叠加出的层次几乎看不见。 */
+  background: var(--c-bg);
+}
+/* 顶部 1rpx 发丝线（工具栏边界那套用实色 --c-separator-opaque）。
+   高度 1rpx 因为这里要的是发丝线而不是 1dp 的分界线。 */
+.ct-bar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--r-hairline);
+  background: var(--c-separator-opaque);
+  pointer-events: none;
+}
+.ct-input {
+  flex: 1;
+  min-width: 0;
+  height: var(--h-button);
+  padding: 0 var(--s-16);
+  box-sizing: border-box;
+  background: var(--c-fill-2);
+  border-radius: var(--r-full);
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-lh);
+  letter-spacing: var(--t-body-tracking);
+  color: var(--c-label);
+}
+.ct-ph { color: var(--c-placeholder); }
+/* 发送 = 主按钮样式（高/圆角/字/状态层/禁用态全部来自 .btn .btn-filled） */
+.btn.ct-send {
+  flex: none;
+  margin-left: var(--s-8);
+  padding: 0 var(--s-16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ct-bubble { animation: none; }
+}

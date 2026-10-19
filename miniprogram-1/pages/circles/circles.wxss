@@ -1,0 +1,40 @@
+/* =============================================================
+   圈子页 · Apple 系 v4
+   -------------------------------------------------------------
+   版式：页面底 --c-bg-grouped（继承 page），内容 = 白分组卡 + 发丝线。
+   ① 学校卡 = .list-group（白底 + --r-m + 左右 --s-16）+ page-header 大标题
+      —— 统计数字并进副标题（"8 个组局 · 0 位圈友"），不再单独占一张三格卡
+   ② 动态 = list-item variant="thumb"（48rpx 分类图标 + 两行文字）
+   原来的 M3 彩色渐变大卡（学校色底 / 光斑）整块删除。
+
+   ⚠ 覆盖 .list-group 已有属性时选择器写两个类：app.wxss 与页面 wxss 的注入
+   顺序在小程序里没有保证，同权重谁赢是运气，提一级权重才稳。
+   ============================================================= */
+
+/* 卡片之间的纵向间距（.list-group 只给了左右外边距） */
+.list-group.school-card { margin-top: var(--s-12); }
+.list-group.sk-group { margin-top: var(--s-12); }
+
+/* page-header 自带左右 --s-16 内边距，这里只把上方压紧一点。
+   写两个类：压的是组件内的 .ph，单类同权重谁赢看注入顺序。 */
+.ph.school-ph { padding-top: var(--s-12); }
+
+/* ---------- 骨架屏（形状对齐 list-item 的 thumb 行） ---------- */
+.cell.sk-row { min-height: var(--h-row-tall); }
+.sk-thumb {
+  flex: none;
+  width: var(--comp-icon);
+  height: var(--comp-icon);
+  margin-right: var(--s-16);
+  border-radius: var(--r-s);
+}
+.sk-lines { flex: 1; min-width: 0; }
+.sk-line {
+  height: var(--s-12);
+  border-radius: var(--r-xs);
+}
+.sk-line-2 {
+  margin-top: var(--s-8);
+  height: var(--s-8);
+  width: 40%;
+}

@@ -1,0 +1,58 @@
+<view
+  class="nav {{transparent ? 'nav-trans' : ''}} {{scrolled ? 'nav-scrolled' : ''}} {{extClass}}"
+  style="height: {{navHeight}}px"
+>
+  <view
+    class="nav-inner"
+    style="{{tint}} {{displayStyle}} height: {{navContentH}}px; padding-top: {{navPadTop}}px"
+  >
+    <!-- 左：返回 / 首页 / 自定义 -->
+    <view class="nav-left" style="{{leftWidth}}">
+      <block wx:if="{{back || homeButton}}">
+        <view
+          wx:if="{{back}}"
+          class="nav-btn"
+          hover-class="nav-btn-press"
+          hover-start-time="0"
+          hover-stay-time="80"
+          bindtap="back"
+          aria-role="button"
+          aria-label="返回"
+        >
+          <view class="nav-back-ico"></view>
+        </view>
+        <view
+          wx:if="{{homeButton}}"
+          class="nav-btn"
+          hover-class="nav-btn-press"
+          hover-start-time="0"
+          hover-stay-time="80"
+          bindtap="home"
+          aria-role="button"
+          aria-label="首页"
+        >
+          <view class="i i-compass nav-home-ico"></view>
+        </view>
+      </block>
+      <block wx:else>
+        <slot name="left"></slot>
+      </block>
+    </view>
+
+    <!-- 中：标题（绝对定位铺满全宽，保证屏幕居中，不受右侧胶囊占位影响） -->
+    <view class="nav-center" style="top: {{navPadTop}}px">
+      <view wx:if="{{loading}}" class="weui-loading" aria-role="alert"></view>
+      <block wx:if="{{title}}">
+        <text class="nav-title" style="max-width: {{titleMaxW}}px">{{title}}</text>
+      </block>
+      <block wx:else>
+        <slot name="center"></slot>
+      </block>
+    </view>
+
+    <!-- 右：胶囊占位 + 自定义 -->
+    <view class="nav-right" style="{{innerPaddingRight}}">
+      <slot name="right"></slot>
+    </view>
+  </view>
+</view>

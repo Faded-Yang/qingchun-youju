@@ -1,0 +1,104 @@
+<view class="page" style="--safe-b: {{safeBottom}}px">
+  <navigation-bar title="选择学校" back="{{true}}" scrolled="{{navScrolled}}"></navigation-bar>
+
+  <!-- 搜索：高频操作，吸顶。iOS 搜索栏 = --c-fill-2 底 + --r-m 圆角 + 无描边 -->
+  <view class="sp-search">
+    <view class="sp-box">
+      <view class="i i-search sp-search-ico"></view>
+      <input
+        class="sp-input"
+        value="{{keyword}}"
+        placeholder="搜索你想找的学校"
+        placeholder-class="sp-ph"
+        confirm-type="search"
+        bindinput="onInput"
+      />
+      <view wx:if="{{keyword}}" class="sp-clear sl" hover-class="press" hover-start-time="0" bindtap="clearKeyword">
+        <view class="i i-x sp-clear-ico"></view>
+      </view>
+    </view>
+  </view>
+
+  <scroll-view class="scroller" scroll-y bindscroll="onScroll">
+
+    <!-- 搜索态：只出结果 -->
+    <block wx:if="{{searching}}">
+      <view wx:if="{{results.length}}" class="list-group sp-first">
+        <list-item
+          wx:for="{{results}}"
+          wx:key="name"
+          variant="text"
+          title="{{item.name}}"
+          sub="{{item.sub}}"
+          tagText="{{item.doneText}}"
+          tagTone="{{item.doneTone}}"
+          arrow="{{item.arrow}}"
+          last="{{index === results.length - 1}}"
+          data-name="{{item.name}}"
+          bind:tap="pick"
+        ></list-item>
+      </view>
+      <empty-state
+        wx:else
+        icon="i-search"
+        title="没找到「{{keyword}}」"
+        desc="试试只输校名的前两个字，或直接用完整全称"
+      ></empty-state>
+    </block>
+
+    <!-- 浏览态：我的圈子 / 已认证圈子 / 推荐 -->
+    <block wx:else>
+      <block wx:if="{{mine}}">
+        <section-header title="我的圈子"></section-header>
+        <view class="list-group">
+          <list-item
+            variant="text"
+            title="{{mine.name}}"
+            sub="当前已选"
+            tagText="当前"
+            tagTone="accent"
+            last="{{true}}"
+            data-name="{{mine.name}}"
+            bind:tap="pick"
+          ></list-item>
+        </view>
+      </block>
+
+      <block wx:if="{{circles.length}}">
+        <section-header title="已认证圈子"></section-header>
+        <view class="list-group">
+          <list-item
+            wx:for="{{circles}}"
+            wx:key="school"
+            variant="text"
+            title="{{item.school}}"
+            sub="{{item.sub}}"
+            arrow="{{true}}"
+            last="{{index === circles.length - 1}}"
+            data-name="{{item.school}}"
+            bind:tap="pick"
+          ></list-item>
+        </view>
+      </block>
+
+      <section-header title="推荐学校"></section-header>
+      <view class="list-group">
+        <list-item
+          wx:for="{{results}}"
+          wx:key="name"
+          variant="text"
+          title="{{item.name}}"
+          sub="{{item.sub}}"
+          tagText="{{item.doneText}}"
+          tagTone="{{item.doneTone}}"
+          arrow="{{item.arrow}}"
+          last="{{index === results.length - 1}}"
+          data-name="{{item.name}}"
+          bind:tap="pick"
+        ></list-item>
+      </view>
+    </block>
+
+    <view class="sp-space"></view>
+  </scroll-view>
+</view>

@@ -1,0 +1,12 @@
+/* 横滑筛选条。chip 的视觉全在 .chip / .cat-* / .chip-on，这里只排布。 */
+
+.cr { white-space: nowrap; }
+/* 隐藏滚动条：enhanced + show-scrollbar 在部分基础库/真机上不生效，兜一层 */
+.cr ::-webkit-scrollbar { width: 0; height: 0; display: none; }
+
+.cr-in {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-8);
+  padding: var(--s-4) var(--s-16);
+}

@@ -1,0 +1,77 @@
+/* =============================================================
+   我的页 · Apple 系 v4 · 标准 iOS 设置页
+   -------------------------------------------------------------
+   版式：身份行 + 认证行 →「我的」分组 →「其他」分组。
+   菜单是一整组白容器 + 行间发丝线（不是一张张卡片）；
+   图标是中性灰的线性图标（不是 M3 那几个彩色圆角块）。
+   已删除：旧的彩色身份卡 / 装饰光斑 / .me-status 三块状态色 /
+   .verify-tip / .mi-box 彩色图标块 / 脉动关键帧。
+
+   ⚠ 覆盖 .list-group / .cell 已有属性时选择器写两个类：app.wxss 与页面 wxss
+   的注入顺序在小程序里没有保证，同权重谁赢是运气，提一级权重才稳。
+   ============================================================= */
+
+.list-group.id-card { margin-top: var(--s-12); }
+
+/* ---------- 身份行 ---------- */
+/* 96rpx(48dp) 圆形头像：list-item 的 thumb 槽位固定 24dp，这里要的是「大槽位」，
+   所以这一行自己写，不套 variant。 */
+.cell.me-id {
+  min-height: var(--h-row-tall);
+  padding: var(--s-12) var(--s-16);
+}
+/* 这一行下面那条线自己画：下一行是分组最后一行，按 last 规则不画线。
+   左缩进 --s-16，与 list-item 的分隔线对齐（DESIGN-SPEC 2.1：与文字对齐）。 */
+.cell.me-id::before {
+  content: '';
+  position: absolute;
+  left: var(--s-16);
+  right: 0;
+  bottom: 0;
+  height: var(--r-hairline);
+  background: var(--c-separator);
+  transform: scaleY(0.5);
+  transform-origin: 0 100%;
+  pointer-events: none;
+}
+.me-ava {
+  flex: none;
+  width: var(--comp-icon-xl);
+  height: var(--comp-icon-xl);
+  margin-right: var(--s-16);
+  border-radius: var(--r-full);
+  background: var(--c-fill-2);
+  display: block;
+  overflow: hidden;
+}
+/* 无头像时的首字占位：强调色 tint 底 + 强调色字。
+   原来是无彩度的 --c-fill 灰底 + 灰字，看起来像「加载失败的图片」。 */
+.me-ava-txt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+}
+.me-id-main { flex: 1; min-width: 0; }
+/* 字号行高走 .t-headline / .t-caption-1（wxml），这里只管颜色和截断 */
+.me-nick {
+  color: var(--c-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.me-school {
+  margin-top: var(--s-4);
+  color: var(--c-label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- 页脚说明 ---------- */
+.me-about {
+  margin: var(--s-24) var(--s-16) 0;
+  text-align: center;
+  color: var(--c-label-3);
+}

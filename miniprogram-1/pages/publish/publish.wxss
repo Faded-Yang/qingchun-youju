@@ -1,0 +1,195 @@
+/* =============================================================
+   发布组局 · Apple 系 v4
+   -------------------------------------------------------------
+   · 表单 = iOS **分组内嵌列表**（.list-group）包住若干行，
+     行内左侧固定宽标签 + 右侧控件
+   · 输入框 = .tf（--c-fill-2 底 + --r-m 圆角 + 44dp 高），
+     聚焦时加 2rpx --c-accent 描边（.tf-focus）——
+     **不再有下划线，也不再是 M3 的 Filled Text Field 填充块**
+   · 玩法九宫格选中态 = 该玩法的 tint 底 + 实色图标/文字
+     （--cat-tint / --cat 就是 --c-cat-<key>-tint / --c-cat-<key>，
+      由 WXML 上的 .cat-<key> 提供，见 components.wxss 第 10 节）
+   · 快捷人数 = chip-row；底部发布按钮 = action-bar
+   -------------------------------------------------------------
+   已删除：M3 Elevated Card、Filled Text Field 的下划线指示条、
+           底部原生 slider（人数改用 picker 2~20 + chip-row 快捷值，
+           顺带去掉那份「只吃字面量色值」的 M3 色值镜像）、
+           .unveri-* 整块引导卡、全部 Material 兼容变量引用
+   ============================================================= */
+
+.pub-scroll {
+  flex: 1;
+  min-height: 0;
+  padding-top: var(--s-4);
+}
+
+/* ---------- 首帧加载 / 未认证引导 ---------- */
+.pub-loading {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pub-unveri {
+  flex: 1;
+  justify-content: center;
+}
+
+/* ---------- 行与控件 ---------- */
+/* 行内标签：固定宽，和 components.wxss 的双列 cell 同一档（88dp） */
+.pub-field .pub-label {
+  flex: none;
+  width: var(--comp-cell-label);
+}
+.pub-label {
+  color: var(--c-label);
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-lh);
+}
+.pub-req {
+  color: var(--c-danger);
+  margin-left: var(--s-4);
+}
+.pub-opt {
+  color: var(--c-label-3);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-lh);
+}
+
+/* 竖排行（标签在上、控件在下）：九宫格 / 分段控件 / 多行输入用。
+   两个类名是刻意的：.cell 自己带 flex 布局，同权重谁赢在小程序里没有保证 */
+.cell.pub-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s-8);
+  padding: var(--s-12) var(--s-16);
+}
+.cell.pub-field {
+  align-items: center;
+  gap: var(--s-12);
+}
+
+/* 控件：直接复用 components.wxss 的 .tf / .tf-focus，不重造 */
+.pub-tf {
+  flex: 1;
+  min-width: 0;
+}
+.pub-input {
+  width: 100%;
+}
+.pub-ph { color: var(--c-placeholder); }
+.pub-sym {
+  flex: none;
+  margin-right: var(--s-8);
+  color: var(--c-label-2);
+}
+.pub-tf-tx {
+  flex: 1;
+  min-width: 0;
+  color: var(--c-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 日期 / 时间：两个 picker 并排；picker 不是 flex 容器，内层 .tf 要自己撑满 */
+.pub-time {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: var(--s-8);
+}
+.pub-picker {
+  flex: 1;
+  min-width: 0;
+}
+.pub-picker .pub-tf { width: 100%; }
+
+/* 多行输入：高度按行高 token 推出来，不写死字号/间距 */
+.cell .pub-tf-area {
+  height: auto;
+  align-items: stretch;
+  padding: var(--s-12) var(--s-16);
+}
+/* 两个类名是为了压过 components.wxss 的 `.tf textarea { height: 100% }`
+   —— 父级高度是 auto，100% 会把多行输入框压成 0 高 */
+.tf .pub-area {
+  width: 100%;
+  height: calc(var(--h-row) * 2);
+  color: var(--c-label);
+  word-break: break-all;
+}
+
+.pub-hint {
+  display: flex;
+  align-items: flex-start;
+  color: var(--c-label-2);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-lh);
+}
+.pub-hint-ico {
+  flex: none;
+  width: var(--comp-icon-s);
+  height: var(--comp-icon-s);
+  margin-right: var(--s-4);
+  color: var(--c-accent);
+}
+
+/* ---------- 玩法九宫格 ---------- */
+.type-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  row-gap: var(--s-12);
+}
+.type-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* 常态就用该玩法自己的 tint 底 + 实色图标。
+   原来常态是统一的 --c-fill-2 灰块：8 个一模一样的灰方块，
+   既像模板，也把「8 个玩法各有颜色」这套身份体系浪费了。 */
+.type-ico {
+  width: var(--comp-icon-xl);
+  height: var(--comp-icon-xl);
+  border-radius: var(--r-m);
+  background: var(--cat-tint, var(--c-fill-2));
+  color: var(--cat, var(--c-label-2));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 0 transparent;
+  transition: background-color var(--dur-base) var(--ease),
+              box-shadow var(--dur-base) var(--ease);
+}
+.type-ico-i { width: var(--comp-icon); height: var(--comp-icon); }
+.type-name {
+  margin-top: var(--s-8);
+  font-size: var(--t-caption-1-size);
+  line-height: var(--t-caption-1-lh);
+  color: var(--c-label-2);
+  transition: color var(--dur-base) var(--ease);
+}
+/* 选中：常态已经是有色的，选中态改用「该玩法色的描边 + 名字加重」 */
+.type-on .type-ico {
+  box-shadow: 0 0 0 var(--comp-focus-ring) var(--cat, var(--c-accent));
+}
+.type-on .type-name {
+  color: var(--c-label);
+  font-weight: var(--fw-600);
+}
+
+/* ---------- 分段控件 / 快捷人数 ---------- */
+.pub-seg { width: 100%; }
+/* chip-row 自带左右 16dp 内边距；这里只补分组与它之间的呼吸位。
+   两个类名提权，压过 chip-row 组件里 .cr 的默认布局 */
+.cr.pub-chips { margin: var(--s-8) 0 var(--s-4); }
+
+/* ---------- 底部发布按钮 ---------- */
+.pub-submit {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.pub-space {
+  height: calc(var(--h-button) + var(--s-24) + var(--safe-b, 0px) + var(--s-16));
+}

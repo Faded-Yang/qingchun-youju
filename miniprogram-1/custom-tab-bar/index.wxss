@@ -1,0 +1,167 @@
+/* =============================================================
+   底部标签栏 · iOS 风格
+   -------------------------------------------------------------
+   为什么这个文件里把颜色尺寸又抄了一遍（重要，别删）：
+   自定义 tabBar **不在 page 的 DOM 树里**，app.wxss / styles/tokens.wxss 里
+   `page { --xxx }` 定义的 CSS 变量**继承不到它**。
+   实测证据：旧版用 var(--tabbar-h) 定高 → 取不到值 → 高度塌成 auto，
+   这就是「底部导航栏太薄」的真正原因；选中态 var(--accent) 也取不到，
+   四个图标全是一个颜色。所以这个组件必须自洽。
+
+   几何（对标 iOS）：
+     整体高 49dp = 98rpx（不含安全区）
+     图标 25dp = 50rpx ｜ 文字 11sp = 22rpx / 行高 13sp = 26rpx ｜ 图标与文字间距 2dp = 4rpx
+   选中态：**图标填色 + 换成强调色**，没有药丸指示器（那是 Material 的语汇）。
+   ============================================================= */
+.tb {
+  /* ---- 亮色 token（与 _tools/gen-tokens.js 生成的一致）---- */
+  --tb-bg: rgba(255, 255, 255, 0.94);
+  --tb-selected: #5856d6;
+  /* 微信原生 tabBar 的未选中色就是 #7A7E83（不是 iOS 的 60% 黑）。
+     换过来之后，底部导航和其它小程序放一起才不"跳"。 */
+  --tb-unselected: #7a7e83;
+  --tb-separator: rgba(0, 0, 0, 0.1);
+  --tb-badge-bg: #ff3b30;
+  --tb-badge-fg: #ffffff;
+  --tb-badge-ring: #ffffff;
+
+  /* ---- 尺寸 / 动效 ---- */
+  --tb-h: 100rpx;
+  --tb-icon: 50rpx;
+  --tb-text-size: 20rpx;
+  --tb-text-lh: 24rpx;
+  --tb-gap: 2rpx;
+  --tb-press: 200ms;
+  --tb-ease: cubic-bezier(0.25, 1, 0.5, 1);
+
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
+  /* 总高 = 98rpx（内容）+ 底部安全区（WXML 内联的 padding-bottom）。
+     必须是 content-box —— iPhone 的安全区有 34px，写 border-box 会把内容压扁，
+     这正是「iPhone 上导航栏元素定位不对」的原因。 */
+  height: var(--tb-h);
+  box-sizing: content-box;
+  background: var(--tb-bg);
+  /* iOS 标签栏是半透明材质，滚动内容从下面透出来 */
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+@media (prefers-color-scheme: dark) {
+  .tb {
+    --tb-bg: rgba(28, 28, 30, 0.94);
+    --tb-selected: #5e5ce6;
+    --tb-unselected: #8a8a8f;
+    --tb-separator: rgba(255, 255, 255, 0.12);
+    --tb-badge-ring: #1c1c1e;
+  }
+}
+
+/* 顶部发丝线：transform scaleY(0.5) 让它真正是 0.5px，而不是 1px */
+.tb::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1rpx;
+  background: var(--tb-separator);
+  transform: scaleY(0.5);
+  transform-origin: 0 0;
+}
+
+.tb-inner {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+/* ---------- 单个目的地 ---------- */
+.tb-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  box-sizing: border-box;
+  transition: opacity var(--tb-press) var(--tb-ease);
+}
+/* iOS 的按压反馈是整项变淡，不是缩放 */
+.tb-press { opacity: 0.45; }
+
+.tb-ico-wrap {
+  position: relative;
+  width: var(--tb-icon);
+  height: var(--tb-icon);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tb-ico {
+  width: var(--tb-icon);
+  height: var(--tb-icon);
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  color: var(--tb-unselected);
+  transition: color var(--tb-press) var(--tb-ease);
+}
+.tb-txt {
+  margin-top: var(--tb-gap);
+  height: var(--tb-text-lh);
+  line-height: var(--tb-text-lh);
+  font-size: var(--tb-text-size);
+  font-weight: 500;
+  color: var(--tb-unselected);
+  transition: color var(--tb-press) var(--tb-ease);
+}
+
+/* 选中：图标已经是实心（wxml 换 iconOn），这里只负责换色 */
+.tb-item.on .tb-ico { color: var(--tb-selected); }
+.tb-item.on .tb-txt { color: var(--tb-selected); }
+
+/* 徽标：iOS 的角标是纯红底白字 + 一圈与背景同色的描边 */
+.tb-badge {
+  position: absolute;
+  top: -6rpx;
+  right: -10rpx;
+  min-width: 32rpx;
+  height: 32rpx;
+  padding: 0 8rpx;
+  border-radius: 9999rpx;
+  background: var(--tb-badge-bg);
+  color: var(--tb-badge-fg);
+  font-size: 20rpx;
+  line-height: 32rpx;
+  font-weight: 600;
+  text-align: center;
+  box-sizing: border-box;
+  border: 4rpx solid var(--tb-badge-ring);
+}
+
+/* =============================================================
+   图标（SVG mask + currentColor）—— 组件内置，不依赖全局样式
+   选中态用实心版本（iOS 标签栏选中项也是实心 SF Symbol）
+   ============================================================= */
+.i-tb-home   { -webkit-mask-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M3.8 10.3L12 3.8l8.2 6.5V19.4a1.6 1.6 0 0 1-1.6 1.6H5.4a1.6 1.6 0 0 1-1.6-1.6z' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M9.4 21v-5.6h5.2V21' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M3.8 10.3L12 3.8l8.2 6.5V19.4a1.6 1.6 0 0 1-1.6 1.6H5.4a1.6 1.6 0 0 1-1.6-1.6z' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M9.4 21v-5.6h5.2V21' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.i-tb-home-f { -webkit-mask-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.9l8.9 7a1 1 0 0 1 .4.8v8.7a1.9 1.9 0 0 1-1.9 1.9H4.6a1.9 1.9 0 0 1-1.9-1.9v-8.7a1 1 0 0 1 .4-.8z' fill='black'/%3E%3Cpath d='M9.6 21.2v-6h4.8v6z' fill='white'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.9l8.9 7a1 1 0 0 1 .4.8v8.7a1.9 1.9 0 0 1-1.9 1.9H4.6a1.9 1.9 0 0 1-1.9-1.9v-8.7a1 1 0 0 1 .4-.8z' fill='black'/%3E%3Cpath d='M9.6 21.2v-6h4.8v6z' fill='white'/%3E%3C/svg%3E"); }
+.i-map       { -webkit-mask-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M9 4.4L3.6 6.6v13l5.4-2.2 6 2.2 5.4-2.2v-13L15 6.6z' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M9 4.4v13M15 6.6v13' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M9 4.4L3.6 6.6v13l5.4-2.2 6 2.2 5.4-2.2v-13L15 6.6z' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M9 4.4v13M15 6.6v13' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E"); }
+.i-map-f     { -webkit-mask-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M9 4.4L3.6 6.6v13l5.4-2.2 6 2.2 5.4-2.2v-13L15 6.6z' fill='black'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M9 4.4L3.6 6.6v13l5.4-2.2 6 2.2 5.4-2.2v-13L15 6.6z' fill='black'/%3E%3C/svg%3E"); }
+.i-people    { -webkit-mask-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='9' cy='8.8' r='3.3' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M3.8 19.4a5.3 5.3 0 0 1 10.4 0' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M16.5 6a3.3 3.3 0 0 1 0 6.2M17.2 14.1a5.3 5.3 0 0 1 3.3 5.3' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='9' cy='8.8' r='3.3' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M3.8 19.4a5.3 5.3 0 0 1 10.4 0' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M16.5 6a3.3 3.3 0 0 1 0 6.2M17.2 14.1a5.3 5.3 0 0 1 3.3 5.3' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.i-people-f  { -webkit-mask-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='9' cy='8.8' r='4.1' fill='black'/%3E%3Cpath d='M2.9 19.9a6.1 6.1 0 0 1 12.2 0z' fill='black'/%3E%3Cpath d='M16.2 5.1a3.9 3.9 0 0 1 0 7.4 4 4 0 0 0 0-7.4zM16.9 14.2a6.1 6.1 0 0 1 4.2 5.7h-3.1a7.6 7.6 0 0 0-1.1-5.7z' fill='black'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='9' cy='8.8' r='4.1' fill='black'/%3E%3Cpath d='M2.9 19.9a6.1 6.1 0 0 1 12.2 0z' fill='black'/%3E%3Cpath d='M16.2 5.1a3.9 3.9 0 0 1 0 7.4 4 4 0 0 0 0-7.4zM16.9 14.2a6.1 6.1 0 0 1 4.2 5.7h-3.1a7.6 7.6 0 0 0-1.1-5.7z' fill='black'/%3E%3C/svg%3E"); }
+.i-person    { -webkit-mask-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='8.4' r='3.6' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M5.4 19.8a6.6 6.6 0 0 1 13.2 0' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='8.4' r='3.6' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M5.4 19.8a6.6 6.6 0 0 1 13.2 0' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.i-person-f  { -webkit-mask-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='8.4' r='4.4' fill='black'/%3E%3Cpath d='M4.6 20.4a7.4 7.4 0 0 1 14.8 0z' fill='black'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='8.4' r='4.4' fill='black'/%3E%3Cpath d='M4.6 20.4a7.4 7.4 0 0 1 14.8 0z' fill='black'/%3E%3C/svg%3E"); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-item, .tb-ico, .tb-txt { transition: none; }
+}

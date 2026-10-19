@@ -1,0 +1,120 @@
+/* 列表行 · 只写这个块特有的东西。
+   几何（flex / 内边距 / 最小高 / 过渡）全部复用 components.wxss 的 .cell，
+   这里不重复定义。
+
+   ⚠ 凡是覆盖 .cell 已有属性的规则，选择器都写成 .cell.li-xxx（两个类）：
+   app.wxss 与组件 wxss 的注入顺序在小程序里没有保证，同权重的规则谁赢是运气，
+   提一级权重才能稳定压过 .cell。 */
+
+/* 分隔线左缩进 16dp —— 与主文字对齐，不缩到图标后面（DESIGN-SPEC 2.1）。
+   放 ::before：::after 是项目统一的状态层伪元素位，不抢它。 */
+.li::before {
+  content: '';
+  position: absolute;
+  left: var(--s-16);
+  right: 0;
+  bottom: 0;
+  height: var(--r-hairline);
+  background: var(--c-separator);
+  transform: scaleY(0.5);
+  transform-origin: 0 100%;
+  pointer-events: none;
+}
+.li-last::before { content: none; }
+
+/* ⚠ 根节点上的 variant 修饰类必须叫 li-v-<variant>，不能叫 li-<variant>：
+   子元素里已经有 .li-thumb / .li-cover 了，同名会让「磁贴的固定宽高」
+   同时落在整行上 —— 行被压成 128rpx 宽、overflow 裁掉全部文字。
+   这个错误截图看一眼就知道，静态检查完全查不出来。 */
+
+/* 带图 56dp：再高一行，两行文字（body + caption-1）刚好放得下 */
+.cell.li-v-thumb { min-height: var(--h-row-tall); }
+/* 大行 176rpx = 128rpx 封面(64dp) + 上下各 12dp 内边距 */
+.cell.li-v-cover {
+  min-height: calc(var(--h-row-tall) + var(--s-32));
+  padding-top: var(--s-12);
+  padding-bottom: var(--s-12);
+}
+
+/* 缩略图 / 封面：方形一律 10rpx 圆角（--r-s），全宽封面才用直角 */
+.li-thumb,
+.li-cover {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: var(--s-16);
+  border-radius: var(--r-s);
+  overflow: hidden;
+  /* cat 缺省时退回中性填充；有 cat-<key> 类时用该分类的 tint 底 + 实色图标 */
+  background: var(--cat-tint, var(--c-fill-2));
+  color: var(--cat, var(--c-label-2));
+}
+.li-thumb { width: var(--comp-icon); height: var(--comp-icon); }
+.li-cover {
+  width: calc(var(--h-row-tall) + var(--s-8));
+  height: calc(var(--h-row-tall) + var(--s-8));
+}
+.li-thumb-img,
+.li-cover-img { width: 100%; height: 100%; display: block; }
+.li-thumb-txt {
+  font-size: var(--t-caption-1-size);
+  line-height: var(--t-caption-1-lh);
+  font-weight: var(--fw-600);
+}
+.li-cover-txt {
+  font-size: var(--t-title-2-size);
+  line-height: var(--t-title-2-lh);
+  font-weight: var(--fw-600);
+}
+
+.li-main { flex: 1; min-width: 0; }
+.li-title {
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-lh);
+  font-weight: var(--t-body-weight);
+  letter-spacing: var(--t-body-tracking);
+  color: var(--c-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.li-sub {
+  font-size: var(--t-caption-1-size);
+  line-height: var(--t-caption-1-lh);
+  color: var(--c-label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.li-tag { margin-left: var(--s-12); }
+.li-val {
+  flex: none;
+  max-width: 60%;
+  margin-left: var(--s-12);
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-lh);
+  color: var(--c-label-2);
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 尾部件：chevron 用行尾那档尺寸（.cell .i-chev 已给宽高和 --c-label-3），
+   勾选是完整图标，不能用 chevron 的 7pt 宽 */
+.li-chev,
+.li-check { flex: none; margin-left: var(--s-12); }
+.li-check {
+  width: var(--comp-icon-s);
+  height: var(--comp-icon-s);
+  color: var(--c-accent);
+}
+
+/* 置灰：整行不可点，文字降到三级 */
+.li-dis { pointer-events: none; }
+.li-dis .li-title,
+.li-dis .li-sub,
+.li-dis .li-val { color: var(--c-label-3); }
+.li-dis .li-thumb,
+.li-dis .li-cover { opacity: 0.5; }

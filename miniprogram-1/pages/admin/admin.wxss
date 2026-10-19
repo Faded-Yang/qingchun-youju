@@ -1,0 +1,172 @@
+/* =============================================================
+   管理中心 · Apple 系 v4
+   -------------------------------------------------------------
+   版式：顶部 .seg 分段控件（底色/圆角全在 components.wxss，本文件不覆盖）
+   → 冷灰页面底 + 一整组白容器（.list-group）+ 行间发丝线。
+   概览大数字 = --t-title-1(30sp)，标签 = --t-caption-1 + --c-label-2。
+   已删除：一张张 M3 卡片（.ad-card / .ad-act / .ad-ban / .ad-flag）、
+   彩色图标圆角块、页签容器上的 .wash 氛围渐变、M3 Filled Text Field。
+
+   ⚠ 覆盖 .cell / .tf / .list-group 已有属性时选择器写两级：
+   app.wxss 与页面 wxss 的注入顺序在小程序里没有保证，同权重谁赢是运气。
+   ============================================================= */
+
+/* ---------- 权限检查中 ---------- */
+.ad-center {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s-40) var(--s-16);
+  box-sizing: border-box;
+}
+.ad-center-tx {
+  margin-top: var(--s-12);
+  color: var(--c-label-2);
+}
+
+/* ---------- 口令激活 ---------- */
+.ad-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: var(--s-40) var(--s-24) var(--s-32);
+  box-sizing: border-box;
+}
+.ad-gate-ico {
+  width: var(--comp-icon-empty);
+  height: var(--comp-icon-empty);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-full);
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+}
+.ad-gate-title {
+  margin-top: var(--s-16);
+  color: var(--c-label);
+}
+.ad-gate-desc {
+  margin-top: var(--s-8);
+  color: var(--c-label-2);
+}
+.tf.ad-gate-field {
+  width: 100%;
+  margin-top: var(--s-20);
+}
+/* 单独一个口令框，居中排版（几何/字号仍由 .tf 与 .tf input 负责） */
+.tf input.ad-gate-input { text-align: center; }
+.ad-ph { color: var(--c-placeholder); }
+.btn.ad-gate-btn {
+  width: 100%;
+  margin-top: var(--s-16);
+}
+.ad-gate-warn {
+  margin-top: var(--s-16);
+  color: var(--c-warning);
+}
+
+/* ---------- 页签容器（.seg 本身不覆盖任何属性） ---------- */
+.ad-tabs {
+  flex: none;
+  padding: var(--s-12) var(--s-16);
+  background-color: var(--c-bg);
+}
+.ad-scroll { flex: 1; min-height: 0; }
+
+/* ---------- 概览大数字 ---------- */
+/* 分组上方的呼吸位：紧跟在筛选条下面那组自己补一口（组标题自带 8dp） */
+.list-group.ad-list { margin-top: var(--s-8); }
+.list-group.ad-grid-group { margin-top: var(--s-12); }
+/* 筛选条：chip 本体的排布全在 chip-row 的 .cr 里，这里只补与上方页签的呼吸位 */
+.cr.ad-chips { margin-top: var(--s-8); }
+
+.ad-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+.ad-stat {
+  position: relative;
+  width: 50%;
+  box-sizing: border-box;
+  padding: var(--s-16);
+}
+/* 右列的竖分隔线。用显式类而不是 :nth-child，
+   免得中间那条 .hairline 插进来把序号算歪。 */
+.ad-stat.ad-stat-r::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: var(--s-16);
+  bottom: var(--s-16);
+  width: var(--r-hairline);
+  background: var(--c-separator);
+  transform: scaleX(0.5);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.ad-grid-h { width: 100%; }
+/* 字号行高走 .t-title-1 / .t-caption-1（wxml），这里只管颜色和数字对齐 */
+.ad-stat-n {
+  color: var(--c-label);
+  font-variant-numeric: tabular-nums;
+}
+.ad-stat-n.ad-warn { color: var(--c-warning); }
+.ad-stat-n.ad-ok { color: var(--c-success); }
+.ad-stat-l {
+  margin-top: var(--s-4);
+  color: var(--c-label-2);
+}
+
+.ad-tip {
+  margin: var(--s-16) var(--s-16) 0;
+  color: var(--c-label-2);
+}
+
+/* ---------- 列表：一个申请 / 一条留痕 = 数据行 + 可选备注行 ---------- */
+.ad-item { position: relative; }
+/* 分隔线用 ::before（::after 是项目统一的状态层伪元素位），左缩进 16dp */
+.ad-item::before {
+  content: '';
+  position: absolute;
+  left: var(--s-16);
+  right: 0;
+  bottom: 0;
+  height: var(--r-hairline);
+  background: var(--c-separator);
+  transform: scaleY(0.5);
+  transform-origin: 0 100%;
+  pointer-events: none;
+}
+.ad-item-last::before { content: none; }
+
+.ad-note,
+.ad-msg {
+  padding: 0 var(--s-16) var(--s-12);
+  box-sizing: border-box;
+  word-break: break-all;
+}
+.ad-note { color: var(--c-danger); }
+.ad-msg { color: var(--c-label-2); }
+
+.ad-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s-12);
+  padding: 0 var(--s-16) var(--s-12);
+}
+/* 审核行里的「驳回 / 通过」：比 .btn-sm 宽一点，好按 */
+.btn.ad-act-btn { padding: 0 var(--s-20); }
+/* 列表行尾的小按钮（下架 / 解除 / 禁言）：收窄，给标题留宽度 */
+.btn.ad-cancel {
+  flex: none;
+  padding: 0 var(--s-12);
+}
+
+.ad-bottom-space {
+  height: calc(var(--s-32) + var(--safe-b, 0px));
+}

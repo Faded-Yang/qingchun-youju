@@ -1,0 +1,38 @@
+/* 区块头。标题排版全在 .list-title / .t-title-2 里（app.wxss），
+   这里只补「两个元素并排」的布局和覆盖。 */
+
+.sh {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.sh-title { flex: 1; min-width: 0; }
+
+/* big 形态：取消全大写、换成主文字色。
+   权重提到两级才压得住 .list-title 的 text-transform（顺序不可靠）。 */
+.list-title.sh-big-title {
+  text-transform: none;
+  color: var(--c-label);
+}
+.sh.sh-big .list-title { margin-top: var(--s-24); }
+
+.sh-more {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  margin: var(--s-8) var(--s-16) 0 0;
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-lh);
+  font-weight: var(--fw-500);
+  color: var(--c-accent);
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.sh-more-press { opacity: 0.5; }
+.sh-chev {
+  /* 这一行的文字是 12dp 的 footnote，7×12dp 的雪佛龙会显得比字还大；
+     缩到 5×9dp，和「去发布」这三个字同高。 */
+  width: 10rpx;
+  height: 18rpx;
+  color: var(--c-accent);
+}

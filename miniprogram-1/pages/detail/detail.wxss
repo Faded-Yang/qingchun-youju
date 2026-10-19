@@ -1,0 +1,336 @@
+/* =============================================================
+   组局详情 · Apple 系 v4
+   -------------------------------------------------------------
+   · 头部 = **全宽直角封面带**（实测 Apple 的全宽封面用
+     roundedBackground="false"，不加圆角；圆角只留给行内缩略图和内嵌元素）
+   · 信息行 = 分组内嵌列表（.list-group + list-item），行间一条发丝线，
+     不再是一张张 M3 Elevated Card
+   · 底部 = action-bar（自带安全区与顶线，页面只给按钮加 flex）
+   · 玩法身份色照 .cat-<key> 的规矩用：--cat-tint 铺底、--cat 给图标/文字
+     （这两个变量就是 --c-cat-<key>-tint / --c-cat-<key>，见 components.wxss 第 10 节）
+   -------------------------------------------------------------
+   已删除：M3 Elevated Card 的圆角+阴影、M3 Linear Progress 的胶囊轨道、
+           .info-card / .info-owner / .dt-card / .dt-bottom / .dt-watermark /
+           席位虚位的呼吸关键帧、全部 Material 兼容变量引用
+   ============================================================= */
+
+.dt-scroll {
+  flex: 1;
+  min-height: 0;
+}
+
+/* ---------- 全宽封面带（直角） ---------- */
+.dt-hero {
+  position: relative;
+  padding: var(--s-16);
+  background: var(--cat-tint, var(--c-fill-2));
+}
+.dt-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+/* 图标底座：tint 带上的白块 + 该玩法的实色图标 */
+.dt-hero-tile {
+  width: var(--comp-icon-xl);
+  height: var(--comp-icon-xl);
+  border-radius: var(--r-m);
+  background: var(--c-bg);
+  color: var(--cat, var(--c-accent));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dt-hero-ico { width: var(--comp-icon-l); height: var(--comp-icon-l); }
+
+/* 字号/字重/字距走 .t-title-1 / .t-subhead / .t-headline / .t-caption-1，这里只管色与距 */
+.dt-title {
+  margin-top: var(--s-12);
+  color: var(--c-label);
+  word-break: break-all;
+}
+.dt-time {
+  margin-top: var(--s-8);
+  display: flex;
+  align-items: center;
+  color: var(--cat, var(--c-accent));
+}
+.dt-clock {
+  width: var(--comp-icon-s);
+  height: var(--comp-icon-s);
+  margin-right: var(--s-4);
+}
+
+/* 席位进度：轨道用中性填充色，指示条取该玩法实色 */
+.dt-progress { margin-top: var(--s-12); }
+.dt-track {
+  height: var(--s-4);
+  border-radius: var(--r-xs);
+  background: var(--c-fill-3);
+  overflow: hidden;
+}
+.dt-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: var(--r-xs);
+  background: var(--cat, var(--c-accent));
+  transform-origin: 0 50%;
+  transition: transform var(--dur-slow) var(--ease);
+}
+.dt-progress-tx {
+  margin-top: var(--s-4);
+  display: flex;
+  align-items: baseline;
+}
+.dt-count {
+  color: var(--c-label);
+  font-variant-numeric: tabular-nums;
+}
+.dt-total {
+  margin-left: var(--s-4);
+  color: var(--c-label-2);
+}
+
+/* ---------- 信息分组 ---------- */
+/* 提一级权重：app.wxss 与页面 wxss 的注入顺序在小程序里没有保证 */
+.list-group.dt-info { margin-top: var(--s-16); }
+.list-group.dt-chat { margin-top: var(--s-16); }
+
+/* 发起人这一行的右端（list-item 的 right 具名插槽内容） */
+.dt-owner {
+  flex: none;
+  max-width: 60%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.dt-owner-ava {
+  flex: none;
+  width: var(--comp-icon);
+  height: var(--comp-icon);
+  margin-right: var(--s-8);
+  border-radius: var(--r-full);
+  background: var(--c-fill-2);
+  display: block;
+}
+.dt-owner-ava-t {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-label-2);
+}
+.dt-owner-nick {
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-lh);
+  color: var(--c-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dt-owner-school {
+  flex: none;
+  margin-left: var(--s-8);
+  padding: 0 var(--s-8);
+  border-radius: var(--r-xs);
+  background: var(--c-fill-2);
+  color: var(--c-label-2);
+  max-width: var(--comp-cell-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- 内容卡（地图 / 说明 / 成员） ---------- */
+.card.dt-block { margin: var(--s-16); }
+.dt-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dt-seats { color: var(--c-label-2); }
+.dt-link {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--s-4) var(--s-8);
+  border-radius: var(--r-s);
+  color: var(--c-accent);
+  font-size: var(--t-subhead-size);
+  line-height: var(--t-subhead-lh);
+  font-weight: var(--fw-500);
+}
+.dt-link-ico {
+  width: var(--comp-icon-s);
+  height: var(--comp-icon-s);
+  margin-right: var(--s-4);
+}
+/* 地图是「卡内嵌元素」，不是全宽封面，所以保留小一号圆角 */
+.dt-map {
+  width: 100%;
+  height: 320rpx;
+  margin-top: var(--s-12);
+  border-radius: var(--r-s);
+  overflow: hidden;
+  background: var(--c-fill-2);
+}
+.dt-desc {
+  margin-top: var(--s-8);
+  color: var(--c-label-2);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* ---------- 成员 ---------- */
+.dt-members {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: var(--s-12);
+}
+.dt-member {
+  width: 25%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: var(--s-12);
+}
+.dt-ava-wrap { position: relative; }
+.dt-ava {
+  width: var(--comp-icon-xl);
+  height: var(--comp-icon-xl);
+  border-radius: var(--r-full);
+  background: var(--c-fill-2);
+  display: block;
+}
+.dt-ava-t {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-label-2);
+  font-size: var(--t-subhead-size);
+  line-height: var(--t-subhead-lh);
+  font-weight: var(--fw-600);
+}
+/* 虚位：用 inset 阴影画细环，不占布局（border 会参与布局、带来 0.5px 对齐问题） */
+.dt-ava-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--c-label-4);
+  box-shadow: inset 0 0 0 var(--r-hairline) var(--c-separator);
+}
+.dt-plus { width: var(--comp-icon-s); height: var(--comp-icon-s); }
+.dt-role {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 0 var(--s-4);
+  border-radius: var(--r-xs);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font-size: var(--t-caption-2-size);
+  line-height: var(--t-caption-2-lh);
+  font-weight: var(--fw-600);
+}
+.dt-nick {
+  margin-top: var(--s-4);
+  max-width: 100%;
+  color: var(--c-label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dt-nick-empty { color: var(--c-label-4); }
+.dt-tip {
+  margin-top: var(--s-4);
+  padding: var(--s-8) var(--s-12);
+  border-radius: var(--r-s);
+  background: var(--c-fill-2);
+  color: var(--c-label-2);
+}
+.dt-tip-ok {
+  display: flex;
+  align-items: center;
+  background: var(--c-success-tint);
+  color: var(--c-success);
+  font-weight: var(--fw-600);
+}
+.dt-tip-ico {
+  width: var(--comp-icon-s);
+  height: var(--comp-icon-s);
+  margin-right: var(--s-4);
+  flex: none;
+}
+
+/* ---------- 底部操作栏 ----------
+   action-bar 是 fixed 的，滚动区末尾用一个等高占位块让位：
+   按钮 50dp + 上下各 12dp 内边距 + 真实安全区 + 呼吸位 */
+.dt-space {
+  height: calc(var(--h-button) + var(--s-24) + var(--safe-b, 0px) + var(--s-16));
+}
+.dt-btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.dt-btn-ico {
+  width: var(--comp-icon-s);
+  height: var(--comp-icon-s);
+  margin-right: var(--s-4);
+  flex: none;
+}
+/* open-type="share" 只能挂在原生 button 上。微信基础样式给 button 自带 5px 圆角，
+   并在 button::after 上画了一圈 1px 描边 + 200% 尺寸 + scale(.5)，
+   会盖掉 .btn 的 10dp 圆角矩形。这里按页面类名提权重置这颗按钮的伪元素。
+   ⚠ 这条 ::after 是「原生按钮重置」，不是分隔线 —— 分隔线一律走 ::before。 */
+button.dt-share { border-radius: var(--r-m); }
+button.dt-share::after {
+  width: auto;
+  height: auto;
+  border: none;
+  border-radius: var(--r-m);
+  transform: none;
+  transform-origin: 0 0;
+}
+.dt-single {
+  flex: 1;
+  text-align: center;
+  color: var(--c-label-2);
+  padding: var(--s-4) 0;
+}
+.dt-cancelled {
+  flex: 1;
+  text-align: center;
+  color: var(--c-label-2);
+  padding: var(--s-8) 0;
+}
+
+/* ---------- 骨架屏 ---------- */
+.dt-sk {
+  flex: 1;
+  min-height: 0;
+}
+.dt-sk-hero { height: 320rpx; }
+.list-group.dt-sk-group { margin-top: var(--s-16); }
+.cell.dt-sk-row { justify-content: space-between; }
+.dt-sk-k {
+  width: var(--comp-cell-label);
+  height: var(--t-caption-1-lh);
+  border-radius: var(--r-xs);
+}
+.dt-sk-v {
+  width: 30%;
+  height: var(--t-caption-1-lh);
+  border-radius: var(--r-xs);
+}
+.dt-sk-t {
+  width: 40%;
+  height: var(--t-caption-1-lh);
+  border-radius: var(--r-xs);
+}
+.dt-sk-l {
+  width: 80%;
+  height: var(--t-caption-1-lh);
+  border-radius: var(--r-xs);
+}
+.dt-sk-t + .dt-sk-l { margin-top: var(--s-12); }
+.dt-sk-l + .dt-sk-l { margin-top: var(--s-8); }
+.dt-sk-l2 { width: 45%; }

@@ -1,0 +1,10 @@
+{
+  "navigationBarTitleText": "管理中心",
+  "usingComponents": {
+    "navigation-bar": "/components/navigation-bar/navigation-bar",
+    "list-item": "/blocks/list-item/index",
+    "section-header": "/blocks/section-header/index",
+    "empty-state": "/blocks/empty-state/index",
+    "chip-row": "/blocks/chip-row/index"
+  }
+}

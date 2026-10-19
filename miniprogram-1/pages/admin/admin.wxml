@@ -1,0 +1,266 @@
+<!-- 管理中心 · Apple 系 v4
+     版式：顶部 .seg 分段控件（底色/圆角全在 components.wxss，页面一个字节都不覆盖）
+     → 冷灰页面底 + 一整组白容器（.list-group）+ 行间发丝线。
+     概览大数字 = --t-title-1(30sp)，标签 = --t-caption-1 + --c-label-2。
+     已删除：一张张 M3 卡片、彩色图标圆角块、页签容器上的 .wash 氛围渐变。 -->
+<view class="page" style="--safe-b: {{safeBottom}}px">
+  <navigation-bar title="管理中心" back="{{true}}" scrolled="{{navScrolled}}"></navigation-bar>
+
+  <!-- 权限检查中 -->
+  <view wx:if="{{checking}}" class="ad-center">
+    <view class="spinner"></view>
+    <view class="ad-center-tx t-subhead">正在检查权限…</view>
+  </view>
+
+  <!-- 尚未激活：输入口令 -->
+  <scroll-view wx:elif="{{!isAdmin}}" class="scroller" scroll-y>
+    <view class="ad-gate">
+      <view class="ad-gate-ico"><view class="i i-shield i-xl"></view></view>
+      <view class="ad-gate-title t-title-3">管理员激活</view>
+      <view class="ad-gate-desc t-subhead">输入小组管理员口令即可开通管理中心。口令由云函数配置里的 ADMIN_PASSCODE 决定。</view>
+
+      <view class="tf ad-gate-field {{focusKey === 'pass' ? 'tf-focus' : ''}}">
+        <input
+          class="ad-gate-input"
+          password
+          placeholder="管理员口令"
+          placeholder-class="ad-ph"
+          value="{{passcode}}"
+          data-k="pass"
+          bindinput="onPasscode"
+          bindfocus="onFocus"
+          bindblur="onBlur"
+          bindconfirm="activate"
+          confirm-type="done"
+        />
+      </view>
+
+      <view class="btn btn-filled ad-gate-btn" hover-class="press" hover-start-time="0" bindtap="activate">
+        {{activating ? '激活中…' : '激活管理员'}}
+      </view>
+      <view wx:if="{{!passcodeEnabled}}" class="ad-gate-warn t-footnote">服务端没有开启口令激活，请联系超级管理员把你的 openid 加进白名单</view>
+    </view>
+  </scroll-view>
+
+  <block wx:else>
+    <!-- 页签：.seg 只由 components.wxss 负责，这里只是它的容器 -->
+    <view class="ad-tabs">
+      <view class="seg n4">
+        <view class="seg-ind" style="transform: translateX({{tab * 100}}%)"></view>
+        <view class="seg-item {{tab === 0 ? 'seg-on' : ''}}" hover-class="pressed" hover-start-time="0" data-tab="0" bindtap="onTab">概览</view>
+        <view class="seg-item {{tab === 1 ? 'seg-on' : ''}}" hover-class="pressed" hover-start-time="0" data-tab="1" bindtap="onTab">
+          认证{{vCounts.pending > 0 ? ' ' + vCounts.pending : ''}}
+        </view>
+        <view class="seg-item {{tab === 2 ? 'seg-on' : ''}}" hover-class="pressed" hover-start-time="0" data-tab="2" bindtap="onTab">组局</view>
+        <view class="seg-item {{tab === 3 ? 'seg-on' : ''}}" hover-class="pressed" hover-start-time="0" data-tab="3" bindtap="onTab">治理</view>
+      </view>
+    </view>
+
+    <scroll-view class="ad-scroll" scroll-y bindscroll="onScroll" bindscrolltolower="onMore">
+      <!-- ============ 概览 ============ -->
+      <block wx:if="{{tab === 0}}">
+        <view class="list-group ad-grid-group">
+          <view class="ad-grid">
+            <view class="ad-stat">
+              <view class="ad-stat-n t-title-1">{{overview.users || 0}}</view>
+              <view class="ad-stat-l t-caption-1">注册用户</view>
+            </view>
+            <view class="ad-stat ad-stat-r">
+              <view class="ad-stat-n t-title-1">{{overview.acts || 0}}</view>
+              <view class="ad-stat-l t-caption-1">累计组局</view>
+            </view>
+            <view class="hairline ad-grid-h"></view>
+            <view class="ad-stat">
+              <view class="ad-stat-n t-title-1 ad-warn">{{overview.pending || 0}}</view>
+              <view class="ad-stat-l t-caption-1">待审认证</view>
+            </view>
+            <view class="ad-stat ad-stat-r">
+              <view class="ad-stat-n t-title-1 ad-ok">{{overview.ongoing || 0}}</view>
+              <view class="ad-stat-l t-caption-1">进行中组局</view>
+            </view>
+          </view>
+        </view>
+
+        <section-header title="今日新增"></section-header>
+        <view class="list-group">
+          <list-item variant="text" title="新用户" value="{{overview.newUsers || 0}}"></list-item>
+          <list-item variant="text" title="新组局" value="{{overview.newActs || 0}}" last="{{true}}"></list-item>
+        </view>
+
+        <section-header title="系统"></section-header>
+        <view class="list-group">
+          <!-- 订阅消息自检：模板 ID / 字段名配错只有真机收到消息才发现，这里能一键验证 -->
+          <list-item
+            variant="action"
+            icon="i-bell"
+            title="订阅消息自检"
+            sub="给自己发一条测试通知，验证模板配置"
+            arrow="{{true}}"
+            last="{{true}}"
+            bind:tap="subCheck"
+          ></list-item>
+        </view>
+
+        <view class="ad-tip t-footnote">认证审核在第二个页签；组局下架在第三个页签。下架会通知发起人和全部参与者。</view>
+      </block>
+
+      <!-- ============ 认证审核 ============ -->
+      <block wx:elif="{{tab === 1}}">
+        <chip-row items="{{vTabs}}" active="{{vStatus}}" extClass="ad-chips" bind:change="onVStatus"></chip-row>
+
+        <block wx:if="{{vList.length}}">
+          <view class="list-group ad-list">
+            <!-- 一个申请 = 数据行 + 可选「驳回原因」+ 可选操作行；换行由外层 .ad-item 画 -->
+            <view class="ad-item {{index === vList.length - 1 ? 'ad-item-last' : ''}}" wx:for="{{vList}}" wx:key="openid">
+              <list-item
+                variant="text"
+                title="{{item.name || item.nick}}"
+                sub="{{item.subText}}"
+                tagText="{{item.statusText}}"
+                tagTone="{{item.statusTone}}"
+                arrow="{{item.hasPhoto}}"
+                last="{{true}}"
+                data-src="{{item.verifyPhoto}}"
+                bind:tap="previewPhoto"
+              ></list-item>
+
+              <view wx:if="{{item.rejectReason}}" class="ad-note t-caption-1">驳回原因：{{item.rejectReason}}</view>
+
+              <view wx:if="{{vStatus === 'pending'}}" class="ad-actions">
+                <view
+                  class="btn btn-danger-ghost btn-sm ad-act-btn"
+                  hover-class="press"
+                  hover-start-time="0"
+                  data-openid="{{item.openid}}"
+                  data-nick="{{item.name || item.nick}}"
+                  bindtap="reject"
+                >驳回</view>
+                <view
+                  class="btn btn-filled btn-sm ad-act-btn"
+                  hover-class="press"
+                  hover-start-time="0"
+                  data-openid="{{item.openid}}"
+                  data-nick="{{item.name || item.nick}}"
+                  bindtap="approve"
+                >通过</view>
+              </view>
+            </view>
+          </view>
+          <view class="load-more">{{vHasMore ? (loading ? '加载中…' : '上拉加载更多') : '— 没有更多了 —'}}</view>
+        </block>
+
+        <empty-state
+          wx:elif="{{!loading}}"
+          icon="i-check-c"
+          title="这里空空如也"
+          desc="当前筛选条件下没有认证申请"
+        ></empty-state>
+      </block>
+
+      <!-- ============ 组局管理 ============ -->
+      <block wx:elif="{{tab === 2}}">
+        <chip-row items="{{aTabs}}" active="{{aStatus}}" extClass="ad-chips" bind:change="onAStatus"></chip-row>
+
+        <block wx:if="{{aList.length}}">
+          <view class="list-group ad-list">
+            <list-item
+              wx:for="{{aList}}"
+              wx:key="_id"
+              variant="thumb"
+              cat="{{item.cat}}"
+              icon="{{item.ico}}"
+              title="{{item.title}}"
+              sub="{{item.subText}}"
+              tagText="{{item.statusText}}"
+              tagTone="{{item.statusTone}}"
+              last="{{index === aList.length - 1}}"
+              data-id="{{item._id}}"
+              bind:tap="goDetail"
+            >
+              <view
+                wx:if="{{item.canCancel}}"
+                slot="right"
+                class="btn btn-danger-ghost btn-sm ad-act-btn ad-cancel"
+                hover-class="press"
+                hover-start-time="0"
+                data-id="{{item._id}}"
+                data-title="{{item.title}}"
+                catchtap="cancelAct"
+              >下架</view>
+            </list-item>
+          </view>
+          <view class="load-more">{{aHasMore ? (loading ? '加载中…' : '上拉加载更多') : '— 没有更多了 —'}}</view>
+        </block>
+
+        <empty-state
+          wx:elif="{{!loading}}"
+          icon="i-cal"
+          title="没有符合条件的组局"
+          desc="换个筛选条件看看"
+        ></empty-state>
+      </block>
+
+      <!-- ============ 聊天治理 ============ -->
+      <block wx:else>
+        <section-header title="已禁言{{bList.length ? ' ' + bList.length + ' 人' : '（暂无）'}}"></section-header>
+
+        <view class="list-group" wx:if="{{bList.length}}">
+          <list-item
+            wx:for="{{bList}}"
+            wx:key="openid"
+            variant="text"
+            title="{{item.nick || item.openid}}"
+            sub="{{item.reason}} · 剩余 {{item.daysLeft}} 天"
+            last="{{index === bList.length - 1}}"
+          >
+            <view
+              slot="right"
+              class="btn btn-tonal btn-sm ad-act-btn ad-cancel"
+              hover-class="press"
+              hover-start-time="0"
+              data-openid="{{item.openid}}"
+              catchtap="unban"
+            >解除</view>
+          </list-item>
+        </view>
+        <empty-state
+          wx:else
+          icon="i-shield"
+          title="没有正在禁言的用户"
+          desc="生效中的禁言会出现在这里"
+        ></empty-state>
+
+        <section-header title="违规消息留痕"></section-header>
+
+        <block wx:if="{{fList.length}}">
+          <view class="list-group">
+            <view class="ad-item {{index === fList.length - 1 ? 'ad-item-last' : ''}}" wx:for="{{fList}}" wx:key="_id">
+              <list-item variant="text" title="{{item.nick}}" last="{{true}}">
+                <view
+                  slot="right"
+                  class="btn btn-danger-ghost btn-sm ad-act-btn ad-cancel"
+                  hover-class="press"
+                  hover-start-time="0"
+                  data-openid="{{item.from}}"
+                  data-nick="{{item.nick}}"
+                  catchtap="banUser"
+                >禁言</view>
+              </list-item>
+              <view class="ad-msg t-caption-1">{{item.timeText}} · {{item.text}}</view>
+            </view>
+          </view>
+          <view class="load-more">{{fHasMore ? (loading ? '加载中…' : '上拉加载更多') : '— 没有更多了 —'}}</view>
+        </block>
+
+        <empty-state
+          wx:elif="{{!loading}}"
+          icon="i-check-c"
+          title="没有违规记录"
+          desc="内容安全接口拦下来的消息会出现在这里"
+        ></empty-state>
+      </block>
+
+      <view class="ad-bottom-space"></view>
+    </scroll-view>
+  </block>
+</view>

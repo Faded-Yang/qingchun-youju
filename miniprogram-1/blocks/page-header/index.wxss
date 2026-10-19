@@ -1,0 +1,18 @@
+/* 页面大标题区。字号/字重/字距全在 .t-large-title / .t-title-1 里。 */
+
+.ph {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-12);
+  padding: var(--s-16) var(--s-16) var(--s-8);
+}
+.ph-main { flex: 1; min-width: 0; }
+.ph-title { color: var(--c-label); }
+.ph-sub {
+  margin-top: var(--s-4);
+  font-size: var(--t-subhead-size);
+  line-height: var(--t-subhead-lh);
+  color: var(--c-label-2);
+}
+.ph-right { flex: none; display: flex; align-items: center; gap: var(--s-8); }

@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "编辑资料",
+  "usingComponents": {
+    "navigation-bar": "/components/navigation-bar/navigation-bar",
+    "privacy-popup": "/components/privacy-popup/index",
+    "action-bar": "/blocks/action-bar/index",
+    "media-tile": "/blocks/media-tile/index"
+  }
+}

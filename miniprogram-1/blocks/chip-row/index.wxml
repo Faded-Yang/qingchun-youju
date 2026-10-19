@@ -1,0 +1,25 @@
+<!-- 横滑筛选条。chip 本体复用 .chip + .cat-<key> + .chip-on
+     （选中态 = 分类 tint 底 + 分类实色字，见 components.wxss 第 10 节）。
+     cat 缺省时挂 cat-all，--cat / --cat-tint 退回强调色那一对。 -->
+<scroll-view
+  class="cr {{extClass}}"
+  scroll-x
+  enhanced="{{true}}"
+  show-scrollbar="{{false}}"
+  scroll-with-animation
+>
+  <view class="cr-in">
+    <view
+      wx:for="{{items}}"
+      wx:key="key"
+      class="chip chip-cat {{item.cat ? 'cat-' + item.cat : 'cat-all'}} {{item.key === active ? 'chip-on' : ''}}"
+      hover-class="press"
+      hover-start-time="0"
+      hover-stay-time="80"
+      data-key="{{item.key}}"
+      bindtap="onTap"
+    >
+      {{item.name}}
+    </view>
+  </view>
+</scroll-view>

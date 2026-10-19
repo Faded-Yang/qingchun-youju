@@ -1,0 +1,287 @@
+/* =============================================================
+   附近组局 · Apple 系 v4
+   -------------------------------------------------------------
+   · 地图全屏 + 底部抽屉：抽屉容器 --c-bg-elevated，四角都是 --r-l(16dp)
+   · 半径选择 = chip（选中 tint 底 + 实色字）；回定位 = 圆形按钮
+   · 列表行 = list-item(thumb)，分类色走 .cat-<type> 的 token
+   · 可点元素统一用组件/基元自带的状态层（.sl + hover-class="press"、
+     .chip、.btn），页面里不自己写 .press { background }
+   ============================================================= */
+
+.nb-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  --sheet-h: 640rpx;   /* 抽屉高度：按钮定位要跟它对齐，抽出来避免两处各写一遍。
+                          改这里要同步 nearby.js 的 visibleCoverPx()（JS 读不到 CSS 变量） */
+  --head-h: 132rpx;    /* 头部高度：收起态只露出这一条。收起位移、回定位按钮的让位
+                          都按它算 —— 所以写死，不让字号把它撑高 */
+  /* 抽屉与 tabBar 之间留的缝。必须为 0：
+     抽屉下面是透明区，留缝会让地图从缝里透出来，看着像"断了一截"。 */
+  --sheet-gap: 0rpx;
+}
+
+/* 地图铺满；用绝对定位给原生组件一个确定的尺寸 */
+.nb-map {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- 搜索半径 · chip ----------
+   每颗 chip 自己浮在地图上（iOS 地图的筛选胶囊就是散落的白胶囊，没有轨道容器）。
+   材质沿用页面原有的毛玻璃：底色 --c-bg-blur + backdrop blur。 */
+.nb-radius {
+  position: absolute;
+  left: var(--s-16);
+  right: var(--s-16);
+  top: var(--s-12);
+  display: flex;
+  align-items: center;
+  gap: var(--s-8);
+}
+/* 圆角/高度/字号来自 .chip（--r-full / --comp-chip-h / footnote）；
+   这里只把底色换成一枚悬浮胶囊的材质，并覆盖选中态 */
+.chip.nb-rchip {
+  background: var(--c-bg-blur);
+  color: var(--c-label-2);
+  padding: 0 var(--s-10);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: var(--e-1);
+}
+.chip.nb-rchip.chip-on {
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+}
+
+/* ---------- 在此区域搜索 ---------- */
+/* .sl（状态层）会给元素加 position: relative，而这两个是浮在地图上的，
+   所以把绝对定位钉死在一组更高优先级的选择器里，避免被状态层挤回文档流 */
+.nb-wrap .nb-here,
+.nb-wrap .nb-locate { position: absolute; }
+
+/* 选择器写成两个类：.btn 也定义了 position/background/padding，
+   同权重的规则谁赢要看注入顺序，不值得赌 */
+.btn.nb-here {
+  left: 50%;
+  /* 必须排在半径 chip 那一行的下面：两者都是浮在地图上的绝对定位，
+     如果都放 top，这颗胶囊会正好盖住中间的 5km / 10km / 30km */
+  top: calc(var(--s-12) + var(--comp-chip-h) + var(--s-8));
+  transform: translateX(-50%);
+  gap: var(--s-4);
+  background: var(--c-bg-blur);
+  color: var(--c-accent);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: var(--e-2);
+  /* 注意：这里不能用全局的 pop —— pop 的关键帧只写 scale，
+     而动画（含 both 的填充）优先级高于普通声明，会把 translateX(-50%) 顶掉，
+     结果这个胶囊一直是偏右的。所以本页自带一个把居中也写进关键帧的版本。 */
+  animation: nb-pop var(--dur-base) var(--ease) both;
+}
+.btn.nb-here.nb-here-press {
+  background: var(--c-accent-tint);
+}
+@keyframes nb-pop {
+  0%   { opacity: 0; transform: translateX(-50%) scale(0.96); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+.nb-here-ico {
+  width: var(--comp-icon-s);
+  height: var(--comp-icon-s);
+}
+
+/* ---------- 回定位 · iOS 圆形按钮（白底 + --e-2 + 全圆角，纯图标）---------- */
+.nb-locate {
+  right: var(--s-16);
+  /* 收起态：只让开抽屉头部；展开态见下方 .nb-clip.open ~ .nb-locate */
+  bottom: calc(var(--h-tabbar) + var(--safe-b, 0px) + var(--sheet-gap) + var(--head-h) + var(--s-12));
+  width: var(--h-iconbtn);
+  height: var(--h-iconbtn);
+  border-radius: var(--r-full);
+  background: var(--c-bg-elevated);
+  color: var(--c-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--e-2);
+  /* 抽屉开合时跟着一起走。不再做 M3 的「按下圆角收缩」（形状形变不属于 Apple 语汇） */
+  transition: bottom var(--dur-slow) var(--ease);
+}
+.nb-locate-ico {
+  width: var(--h-icon);
+  height: var(--h-icon);
+}
+
+/* ---------- 底部抽屉 ---------- */
+.nb-clip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: calc(var(--h-tabbar) + var(--safe-b, 0px) + var(--sheet-gap));
+  pointer-events: none;   /* 别挡住地图手势，只有抽屉本体接收事件 */
+}
+.nb-sheet {
+  position: absolute;
+  left: var(--s-10);
+  right: var(--s-10);
+  bottom: 0;
+  height: var(--sheet-h);
+  display: flex;
+  flex-direction: column;
+  background: var(--c-bg-elevated);
+  /* 四角都是 16dp —— 不要写成「只圆上面两个角」：
+     抽屉下面还有 tabBar 那条空间，下方直角在收起态会露出来。 */
+  border-radius: var(--r-l);
+  box-shadow: var(--e-3);
+  overflow: hidden;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition: transform var(--dur-slow) var(--ease);
+}
+/* 收起：整块往下挪，只留头部露在外面（纯 transform，不触发重排） */
+.nb-sheet.collapsed {
+  transform: translateY(calc(var(--sheet-h) - var(--head-h)));
+}
+/* 抽屉展开时把「回定位」按钮顶到抽屉上方 */
+.nb-clip.open ~ .nb-locate {
+  bottom: calc(var(--h-tabbar) + var(--safe-b, 0px) + var(--sheet-gap) + var(--sheet-h) + var(--s-12));
+}
+
+.nb-head {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: var(--head-h);
+  padding: 0 var(--s-16);
+  box-sizing: border-box;
+}
+.nb-head-tx { flex: 1; min-width: 0; }
+.nb-head-title {
+  font-size: var(--t-title-3-size);
+  line-height: var(--t-title-3-lh);
+  font-weight: var(--fw-600);
+  letter-spacing: var(--t-title-3-tracking);
+  color: var(--c-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nb-head-sub {
+  margin-top: var(--s-4);
+  font-size: var(--t-caption-1-size);
+  line-height: var(--t-caption-1-lh);
+  letter-spacing: var(--t-caption-1-tracking);
+  color: var(--c-label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nb-head-chev {
+  flex: none;
+  /* 必须给足尺寸：.i-chev 的矢量只占 24×24 画布的中间一条（宽 27% / 高 54%），
+     按 .cell 里行尾 chevron 的 14×24rpx 渲染出来只剩几个像素，放大才看得见 */
+  width: var(--h-icon);
+  height: var(--h-icon);
+  color: var(--c-label-3);
+  /* 箭头方向按实机反馈定：面板【展开】时朝下（提示「点一下收下去」），
+     【收起】时朝上（提示「点一下拉上来」）。
+     .i-chev 本身是右向箭头：rotate(90deg) = 朝下，rotate(-90deg) = 朝上。 */
+  transform: rotate(-90deg);
+  transition: transform var(--dur-fast) var(--ease);
+}
+.nb-sheet.open .nb-head-chev { transform: rotate(90deg); }
+
+.nb-list {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+}
+/* 列表内容跟着抽屉一起走，这里不再单独位移 */
+.nb-scroll {
+  height: 100%;
+}
+
+/* ---------- 抽屉内的列表行 ---------- */
+/* 行本体（几何 / 内边距 / 分隔线 / 按下态）全在 blocks/list-item，
+   这里只加「在地图上被选中」这一条业务状态 */
+.cell.nb-on { background: var(--c-fill-2); }
+/* 行尾的「详情」：小号 tinted 按钮。按下态自己定，
+   否则会落到 .btn.press 的 --c-fill-3（灰底），和 tint 按钮的语义不符 */
+.btn.nb-go {
+  margin-left: var(--s-12);
+  padding: 0 var(--s-12);
+}
+.btn.nb-go.press {
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+}
+
+/* ---------- 状态 ---------- */
+.nb-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--s-32) var(--s-24) var(--s-24);
+}
+.nb-state-tx {
+  font-size: var(--t-subhead-size);
+  line-height: var(--t-subhead-lh);
+  color: var(--c-label-2);
+}
+
+/* ---------- 定位降级说明条 · warning tint ---------- */
+.nb-notice {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  margin: 0 var(--s-12) var(--s-8);
+  padding: var(--s-8) var(--s-12);
+  border-radius: var(--r-m);
+  background: var(--c-warning-tint);
+  color: var(--c-warning);
+}
+.nb-notice-ico {
+  width: var(--comp-icon-s);
+  height: var(--comp-icon-s);
+  flex: none;
+  margin-right: var(--s-8);
+}
+.nb-notice-tx {
+  flex: 1;
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-lh);
+  letter-spacing: var(--t-footnote-tracking);
+}
+.nb-notice-btn {
+  flex: none;
+  margin-left: var(--s-8);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-lh);
+  font-weight: var(--fw-600);
+}
+
+/* ---------- 抽屉装饰层：已删除 ----------
+   原来这里有一层「收起时透出的分类色罗盘」（.nb-peek / .nb-peek-ico）。
+   实机反馈：收起/展开时，用户看到的是空状态图标和罗盘互相替换，
+   像同一个元素在变形，不携带任何信息 —— 装饰层不该跟面板开合状态联动。
+   所以整体移除，只保留卡片本身的形状和颜色。 */
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-sheet { transition: none; }
+  .nb-locate { transition: none; }
+  .nb-head-chev { transition: none; }
+  .btn.nb-here { animation: none; }
+}

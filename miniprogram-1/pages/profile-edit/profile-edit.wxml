@@ -1,0 +1,78 @@
+<!-- 编辑资料 · Apple 系 v4
+     圆形头像 hero → 一整组白容器（昵称 / 性别 / 签名三行，行间发丝线）
+     → 底部 action-bar 放保存。
+     输入框一律 components.wxss 的 .tf（--c-fill-2 底 + --r-m 圆角，
+     聚焦叠 2rpx --c-accent 描边）；不再有 M3 的下划线 / 填充块。 -->
+<view class="page" style="--safe-b: {{safeBottom}}px">
+  <navigation-bar title="编辑资料" back="{{true}}"></navigation-bar>
+
+  <scroll-view class="scroller" scroll-y>
+    <view class="pe-body">
+      <!-- 头像：圆形、居中；下方提示行用强调色 caption-1 -->
+      <view class="pe-hero">
+        <view class="pe-ava-wrap tap" hover-class="press" hover-start-time="0" bindtap="chooseAvatar">
+          <media-tile src="{{avatar}}" text="{{nick || '同'}}" round="{{true}}" extClass="pe-ava"></media-tile>
+        </view>
+        <view class="pe-tip t-caption-1">{{uploading ? '上传中…' : '点击更换'}}</view>
+      </view>
+
+      <!-- 昵称 / 性别 / 签名：一行一项，行与行之间是发丝线 -->
+      <view class="list-group">
+        <view class="cell pe-row">
+          <view class="pe-label">昵称</view>
+          <view class="tf pe-field {{focusKey === 'nick' ? 'tf-focus' : ''}}">
+            <input
+              class="pe-input"
+              placeholder="给自己起个昵称"
+              placeholder-class="pe-ph"
+              maxlength="20"
+              value="{{nick}}"
+              data-k="nick"
+              bindinput="onNick"
+              bindfocus="onFocus"
+              bindblur="onBlur"
+            />
+          </view>
+        </view>
+
+        <view class="cell pe-row">
+          <view class="pe-label">性别</view>
+          <picker class="pe-picker" range="{{genders}}" value="{{genderIndex}}" bindchange="onGender">
+            <view class="tf pe-picker-in sl" hover-class="press" hover-start-time="0">
+              <text>{{genders[genderIndex]}}</text>
+              <view class="i i-chev"></view>
+            </view>
+          </picker>
+        </view>
+
+        <view class="cell pe-row pe-row-bio">
+          <view class="pe-label">个性签名</view>
+          <view class="tf pe-field-bio {{focusKey === 'bio' ? 'tf-focus' : ''}}">
+            <textarea
+              class="pe-input pe-bio"
+              placeholder="介绍一下自己，让队友更了解你~"
+              placeholder-class="pe-ph"
+              maxlength="60"
+              value="{{bio}}"
+              data-k="bio"
+              bindinput="onBio"
+              bindfocus="onFocus"
+              bindblur="onBlur"
+            ></textarea>
+          </view>
+        </view>
+      </view>
+
+      <view class="pe-count t-caption-1 {{bio.length >= 55 ? 'pe-count-warn' : ''}}">{{bio.length}} / 60</view>
+    </view>
+  </scroll-view>
+
+  <action-bar>
+    <view class="btn btn-filled pe-save" hover-class="press" hover-start-time="0" bindtap="save">
+      {{saving ? '保存中…' : '保存'}}
+    </view>
+  </action-bar>
+
+  <!-- 隐私协议弹窗：本页会调用 wx.chooseMedia -->
+  <privacy-popup />
+</view>

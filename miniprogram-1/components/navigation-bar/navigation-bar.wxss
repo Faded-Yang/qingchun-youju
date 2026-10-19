@@ -1,0 +1,162 @@
+/* =============================================================
+   自定义导航栏 · v4
+   -------------------------------------------------------------
+   对齐的是**微信原生导航栏**，不是 Material Top App Bar：
+     · 内容高 44~46px（由 JS 按胶囊反推，不在 CSS 里写死）
+     · 标题 17dp / 600，居中
+     · 背景 = 半透明玻璃；滚动后才出现一条 1rpx 发丝线
+     · 返回是细雪佛龙，触控区 48dp，按下只降不透明度（不缩放）
+   -------------------------------------------------------------
+   这个文件原来引用 --md-* 变量（靠 base.wxss 的兼容桥），
+   兼容桥删除后已全部改成 v4 token。
+   ============================================================= */
+.nav {
+  --left: 4rpx;
+  position: relative;
+  flex: none;
+  z-index: 20;
+}
+
+.nav-inner {
+  position: relative;
+  /* 必须 content-box：内联的 height 表示「内容区高度」，
+     加上内联的 padding-top（状态栏高度）正好等于外层 .nav 的总高度。 */
+  box-sizing: content-box;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  color: var(--c-label);
+  background: var(--c-bg-blur);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  transition: background-color var(--dur-base) var(--ease),
+              box-shadow var(--dur-base) var(--ease);
+}
+
+/* 滚动后：底色更实 + 一条发丝线（微信原生行为；不再用投影） */
+.nav-scrolled .nav-inner {
+  background: var(--c-bg-blur);
+}
+
+.nav-inner::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--r-hairline);
+  background: var(--c-separator);
+  transform: scaleY(0.5);
+  transform-origin: 0 100%;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease);
+}
+.nav-scrolled .nav-inner::after { opacity: 1; }
+
+.nav-trans .nav-inner {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+/* ---------- 左：返回 / 首页 / 自定义 ---------- */
+.nav-left {
+  position: relative;
+  padding-left: var(--left);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 100%;
+  box-sizing: border-box;
+  flex: none;
+}
+/* 触控区 48dp；视觉上什么都没有，按下只降不透明度 */
+.nav-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88rpx;
+  height: 88rpx;
+  color: var(--c-label);
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.nav-btn-press { opacity: 0.4; }
+
+.nav-back-ico {
+  width: 22rpx;
+  height: 44rpx;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='24' viewBox='0 0 12 24'%3E%3Cpath fill-rule='evenodd' d='M10 19.438L8.955 20.5l-7.666-7.79a1.02 1.02 0 0 1 0-1.42L8.955 3.5 10 4.563 2.682 12 10 19.438z'/%3E%3C/svg%3E") no-repeat 50% 50%;
+  mask: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='24' viewBox='0 0 12 24'%3E%3Cpath fill-rule='evenodd' d='M10 19.438L8.955 20.5l-7.666-7.79a1.02 1.02 0 0 1 0-1.42L8.955 3.5 10 4.563 2.682 12 10 19.438z'/%3E%3C/svg%3E") no-repeat 50% 50%;
+  -webkit-mask-size: cover;
+  mask-size: cover;
+}
+.nav-home-ico {
+  width: var(--comp-icon);
+  height: var(--comp-icon);
+}
+
+/* ---------- 中：标题 ---------- */
+/* 绝对定位铺满整个内容行，让标题相对【屏幕】居中。
+   不能用 flex:1 —— 右侧为胶囊预留了 padding，
+   标题会在「扣掉胶囊后的剩余空间」里居中，整体偏左还会跟胶囊重合。
+   top 由 JS 内联给出（要跳过状态栏高度）。 */
+.nav-center {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+/* 微信导航栏标题 = 17dp / 600（原来是 M3 的 title-large 22sp，偏大偏松） */
+.nav-title {
+  font-size: var(--t-headline-size);
+  line-height: var(--t-headline-lh);
+  font-weight: var(--fw-600);
+  letter-spacing: var(--t-headline-tracking);
+  color: var(--c-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: nav-fade var(--dur-slow) var(--ease) both;
+}
+@keyframes nav-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ---------- 右 ---------- */
+/* 胶囊占位的 padding-right 由 JS 内联给在这个元素上（见 navigation-bar.js 的说明：
+   加在 .nav-inner 上会把 .nav-center 的参照系撑宽，导致标题不居中） */
+.nav-right {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  flex: none;
+  box-sizing: content-box;
+  padding-right: 8rpx;
+}
+
+/* ---------- loading ---------- */
+.weui-loading {
+  width: 32rpx;
+  height: 32rpx;
+  display: block;
+  margin-right: var(--s-8);
+  box-sizing: border-box;
+  border: 4rpx solid var(--c-fill);
+  border-top-color: var(--c-accent);
+  border-radius: var(--r-full);
+  animation: nav-spin 0.9s linear infinite;
+}
+@keyframes nav-spin {
+  from { transform: rotate(0); }
+  to   { transform: rotate(360deg); }
+}

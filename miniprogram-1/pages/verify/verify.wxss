@@ -1,0 +1,83 @@
+/* =============================================================
+   实名认证 · Apple 系 v4
+   -------------------------------------------------------------
+   版式：白分组容器（.list-group）+ 行间发丝线（list-item 自带），
+   不再「一校一张 M3 filled card」。
+   状态标签走 list-item 的 tagTone（success / warning / danger / gray），
+   页面不再自己维护 .vf-vbadge.verified / .pending / .rejected 三块颜色。
+   已删除：.vf-card / .vf-head-ico 彩色容器方块 / .vf-vbadge / .vf-tip-card /
+   .vf-school-* 大标题行 / 圆点无序列表。
+
+   ⚠ 覆盖 .list-group / .cell 已有属性时选择器写两个类：app.wxss 与页面 wxss
+   的注入顺序在小程序里没有保证，同权重谁赢是运气，提一级权重才稳。
+   ============================================================= */
+
+/* 分组之间的纵向间距（.list-group 只给了左右外边距） */
+.list-group.vf-group { margin-top: var(--s-12); }
+/* 未认证态的第一组：紧贴导航栏下方留一点呼吸位 */
+.list-group.vf-first { margin-top: var(--s-16); }
+
+.vf-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--s-40) 0;
+}
+
+/* ---------- 组下方的一句注释（页脚/驳回原因共用） ---------- */
+.vf-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-8);
+  margin: var(--s-8) var(--s-16) 0;
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-lh);
+  letter-spacing: var(--t-footnote-tracking);
+  color: var(--c-label-2);
+}
+.vf-note-tx { flex: 1; min-width: 0; }
+.vf-note-ico {
+  margin-top: var(--s-4);
+  color: var(--c-label-3);
+}
+.vf-note-danger { color: var(--c-danger); }
+.vf-note-danger .vf-note-ico { color: var(--c-danger); }
+
+/* ---------- 说明行（多行文字，靠 ::before 画发丝线） ---------- */
+.cell.vf-line {
+  align-items: flex-start;
+  padding-top: var(--s-12);
+  padding-bottom: var(--s-12);
+}
+.vf-line-tx {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--t-subhead-size);
+  line-height: var(--t-subhead-lh);
+  letter-spacing: var(--t-subhead-tracking);
+  color: var(--c-label-2);
+}
+/* 分隔线用 ::before（::after 是 .sl 的状态层），左缩进 --s-16 与文字对齐 */
+.list-group.vf-lines .cell + .cell::before {
+  content: '';
+  position: absolute;
+  left: var(--s-16);
+  right: 0;
+  top: 0;
+  height: var(--r-hairline);
+  background: var(--c-separator);
+  transform: scaleY(0.5);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+/* ---------- 添加认证：tonal（tint 底 + 强调色字）---------- */
+.vf-actions { margin: var(--s-16) var(--s-16) 0; }
+.vf-btn-ico {
+  width: var(--comp-icon-s);
+  height: var(--comp-icon-s);
+  margin-right: var(--s-4);
+}
+
+/* ---------- 底部留白：绝不退回 env()，--safe-b 由 JS 注入 ---------- */
+.vf-space { height: calc(var(--h-tabbar) + var(--safe-b, 0px) + var(--s-8)); }

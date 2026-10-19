@@ -1,0 +1,157 @@
+<view class="page" style="--safe-b: {{safeBottom}}px">
+  <navigation-bar title="实名认证" back="{{true}}"></navigation-bar>
+
+  <scroll-view class="scroller" scroll-y>
+    <!-- 法律提示 -->
+    <view class="vff-legal">根据《中华人民共和国网络安全法》等相关法律法规，您需要进行实名认证后方可进行如下操作。</view>
+
+    <!-- ============ 认证信息：iOS 分组内嵌列表 ============ -->
+    <section-header title="认证信息"></section-header>
+    <view class="list-group">
+      <!-- 选择行：标签 + 值 + chevron（值空时降级成占位色） -->
+      <view class="cell vff-row" hover-class="press" hover-start-time="0" bindtap="goPickSchool">
+        <view class="cell-label">学校</view>
+        <view class="cell-val {{school ? '' : 'vff-ph'}}">{{school || '请选择'}}</view>
+        <view class="i i-chev vff-chev"></view>
+      </view>
+
+      <!-- 输入行：底 --c-fill-2 + --r-m 圆角，聚焦加 2rpx 强调色描边 -->
+      <view class="cell vff-row">
+        <view class="cell-label">真实姓名</view>
+        <view class="tf vff-tf {{focusKey === 'name' ? 'tf-focus' : ''}}">
+          <input
+            class="tf-input vff-input"
+            data-key="name"
+            value="{{name}}"
+            placeholder="请输入"
+            placeholder-class="vff-ph"
+            bindfocus="onFocus"
+            bindblur="onBlur"
+            bindinput="onName"
+          />
+        </view>
+      </view>
+
+      <view class="cell vff-row">
+        <view class="cell-label">学号</view>
+        <view class="tf vff-tf {{focusKey === 'no' ? 'tf-focus' : ''}}">
+          <input
+            class="tf-input vff-input"
+            data-key="no"
+            value="{{studentNo}}"
+            placeholder="请输入"
+            placeholder-class="vff-ph"
+            bindfocus="onFocus"
+            bindblur="onBlur"
+            bindinput="onStudentNo"
+          />
+        </view>
+      </view>
+
+      <view class="cell vff-row" hover-class="press" hover-start-time="0" bindtap="pickWay">
+        <view class="cell-label">认证方式</view>
+        <view class="cell-val {{way ? '' : 'vff-ph'}}">{{wayName || '请选择'}}</view>
+        <view class="i i-chev vff-chev"></view>
+      </view>
+    </view>
+
+    <!-- ============ 证件照片（非邮箱方式） ============ -->
+    <block wx:if="{{way && way !== 'edu'}}">
+      <section-header title="上传认证照片"></section-header>
+      <view class="list-group vff-photo-group">
+        <block wx:if="{{photo}}">
+          <view class="vff-photo-wrap">
+            <image class="vff-photo" src="{{photo}}" mode="aspectFill" bindtap="previewPhoto"></image>
+            <view class="vff-photo-del sl" hover-class="press" hover-start-time="0" catchtap="removePhoto">
+              <view class="i i-x vff-photo-del-ico"></view>
+            </view>
+          </view>
+          <view class="vff-ok">
+            <view class="i i-s i-check vff-ok-ico"></view>已上传，点击图片可预览
+          </view>
+        </block>
+        <view wx:else class="vff-add sl" hover-class="press" hover-start-time="0" bindtap="choosePhoto">
+          <view class="i i-camera vff-add-ico"></view>
+          <view class="vff-add-tx">{{uploading ? '上传中…' : '点击拍照或从相册选择'}}</view>
+        </view>
+        <view class="vff-hint">{{uploadHint}}</view>
+      </view>
+    </block>
+
+    <!-- ============ 教育邮箱（邮箱方式） ============ -->
+    <block wx:if="{{way === 'edu'}}">
+      <section-header title="教育邮箱验证"></section-header>
+      <view class="list-group">
+        <view class="cell vff-row">
+          <view class="cell-label">学校邮箱</view>
+          <view class="tf vff-tf {{focusKey === 'mail' ? 'tf-focus' : ''}}">
+            <input
+              class="tf-input vff-input"
+              data-key="mail"
+              value="{{eduMail}}"
+              placeholder="xxxx@xxx.{{suffixText}}"
+              placeholder-class="vff-ph"
+              bindfocus="onFocus"
+              bindblur="onBlur"
+              bindinput="onEduMail"
+            />
+          </view>
+        </view>
+
+        <view class="cell vff-row">
+          <view class="cell-label">验证码</view>
+          <view class="tf vff-tf {{focusKey === 'code' ? 'tf-focus' : ''}}">
+            <input
+              class="tf-input vff-input"
+              data-key="code"
+              type="number"
+              maxlength="6"
+              value="{{eduCode}}"
+              placeholder="6 位验证码"
+              placeholder-class="vff-ph"
+              bindfocus="onFocus"
+              bindblur="onBlur"
+              bindinput="onEduCode"
+            />
+          </view>
+          <view
+            class="btn btn-ghost btn-sm vff-code {{countdown > 0 ? 'vff-code-off' : ''}}"
+            hover-class="press"
+            hover-start-time="0"
+            bindtap="sendCode"
+          >{{countdown > 0 ? countdown + 's' : '获取验证码'}}</view>
+        </view>
+      </view>
+      <view class="vff-note">邮箱验证通过即可完成认证，无需等待人工审核</view>
+    </block>
+
+    <!-- 说明 -->
+    <view class="vff-note">
+      <view class="i i-s i-shield vff-note-ico"></view>
+      <view class="vff-note-tx">认证资料仅用于核验本校学生身份，不会对外展示学号等敏感信息。同一学校同一学号只能认证一个账号。</view>
+    </view>
+
+    <view class="vff-space"></view>
+  </scroll-view>
+
+  <!-- 底部提交：action-bar 自己处理 --safe-b -->
+  <action-bar>
+    <view class="vff-bar-in">
+      <view class="vff-agree sl" hover-class="press" hover-start-time="0" bindtap="toggleAgree">
+        <view class="vff-check {{agreed ? 'vff-check-on' : ''}}">
+          <view wx:if="{{agreed}}" class="i i-check vff-check-ico"></view>
+        </view>
+        <view class="vff-agree-tx">
+          我已阅读并同意
+          <text class="vff-link" catchtap="openPrivacy">《用户隐私保护指引》</text>
+          及相关政策
+        </view>
+      </view>
+      <view class="btn btn-primary vff-submit" hover-class="press" hover-start-time="0" bindtap="submit">
+        {{submitting ? '提交中…' : '立即认证'}}
+      </view>
+    </view>
+  </action-bar>
+
+  <privacy-popup />
+</view>

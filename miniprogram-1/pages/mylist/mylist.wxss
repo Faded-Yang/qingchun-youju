@@ -1,0 +1,54 @@
+/* =============================================================
+   我的组局 · Apple 系 v4
+   -------------------------------------------------------------
+   依据：_research/PAGE-PLAN.md（mylist 行）
+   · 分段控件保留，样式全部由 .seg 负责（已是 iOS 风格：
+     轨道 --c-fill-2 + --r-m，滑块 --c-bg + --r-s + --e-1），
+     页面**不覆盖它的底色/圆角/高度**
+   · 列表 = list-item variant="cover"（128rpx 大封面 + 标题 + 元信息，
+     行高 176rpx = --h-row-tall + --s-32，几何全在块里）
+   · 空态 = empty-state
+   原来的 M3 活动卡（activity-card 一卡一阴影 + 彩色脊柱 + 席位进度条）
+   整块删除。页面底继承 page 的 --c-bg-grouped。
+
+   ⚠ 覆盖 .list-group 已有属性时选择器写两个类：app.wxss 与页面 wxss 的
+   注入顺序在小程序里没有保证，同权重谁赢是运气，提一级权重才稳。
+   ============================================================= */
+
+/* 分段条：只给内边距，不设底色（页面底自己透上来） */
+.tabs {
+  flex: none;
+  padding: var(--s-8) var(--s-16);
+}
+
+.mylist-scroll {
+  flex: 1;
+  min-height: 0;
+}
+
+/* 分组与分段之间留一点呼吸位（.list-group 只给了左右外边距） */
+.list-group.mylist-group { margin-top: var(--s-4); }
+
+/* ---------- 骨架屏（形状对齐 list-item 的 cover 行） ---------- */
+.cell.sk-row {
+  min-height: calc(var(--h-row-tall) + var(--s-32));
+  padding-top: var(--s-12);
+  padding-bottom: var(--s-12);
+}
+.sk-cover {
+  flex: none;
+  width: calc(var(--h-row-tall) + var(--s-8));
+  height: calc(var(--h-row-tall) + var(--s-8));
+  margin-right: var(--s-16);
+  border-radius: var(--r-s);
+}
+.sk-lines { flex: 1; min-width: 0; }
+.sk-line {
+  height: var(--s-12);
+  border-radius: var(--r-xs);
+}
+.sk-line-2 {
+  margin-top: var(--s-8);
+  height: var(--s-8);
+  width: 45%;
+}

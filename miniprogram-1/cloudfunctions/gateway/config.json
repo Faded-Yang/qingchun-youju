@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "openapi": [
+      "security.msgSecCheck",
+      "subscribeMessage.send"
+    ]
+  },
+  "timeout": 20,
+  "memorySize": 256
+}

@@ -1,0 +1,19 @@
+/* 底部固定操作栏。
+   顶线用 .hairline（1rpx + scaleY + --c-separator），和列表内分隔同一条视觉厚度。 */
+
+.ab {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
+  background: var(--c-bg);
+  /* 页面根节点注入的 --safe-b；缺省 0px（没有它按钮会被系统手势条压住） */
+  padding-bottom: var(--safe-b, 0px);
+}
+.ab-in {
+  display: flex;
+  align-items: center;
+  gap: var(--s-12);
+  padding: var(--s-12) var(--s-16);
+}

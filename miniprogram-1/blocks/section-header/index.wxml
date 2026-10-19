@@ -1,0 +1,10 @@
+<!-- 区块头。
+     默认 = 分组列表的组标题（footnote 全大写 + --c-label-2），直接复用 .list-title；
+     big = 切成大区块标题 --t-title-2(20sp) + --c-label，用于页面内的分区。 -->
+<view class="sh {{big ? 'sh-big' : ''}} {{extClass}}">
+  <view class="list-title sh-title {{big ? 't-title-2 sh-big-title' : ''}}">{{title}}</view>
+  <view wx:if="{{more}}" class="sh-more" hover-class="sh-more-press" hover-start-time="0" bindtap="onMore">
+    <view>{{more}}</view>
+    <view class="i i-chev sh-chev"></view>
+  </view>
+</view>

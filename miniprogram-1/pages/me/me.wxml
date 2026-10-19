@@ -1,0 +1,87 @@
+<view class="page" style="--safe-b: {{safeBottom}}px">
+  <navigation-bar title="我的" back="{{false}}" scrolled="{{navScrolled}}"></navigation-bar>
+
+  <scroll-view class="scroller" scroll-y bindscroll="onScroll">
+    <view class="pad-tabbar">
+      <!-- 身份行 + 认证行：白分组卡，两行之间一条发丝线。
+           原来是 M3 的彩色渐变卡（学校色底 + 光斑 + 三块状态色块），已整块删除。 -->
+      <view class="list-group id-card">
+        <view class="cell me-id">
+          <image wx:if="{{profile && profile.avatar}}" class="me-ava" src="{{profile.avatar}}" mode="aspectFill"></image>
+          <view wx:else class="me-ava me-ava-txt t-title-3">{{letter}}</view>
+          <view class="me-id-main">
+            <view class="me-nick t-headline">{{profile ? profile.nick : '…'}}</view>
+            <view class="me-school t-caption-1">{{profile && profile.school ? profile.school : '还没有绑定学校'}}</view>
+          </view>
+        </view>
+
+        <list-item
+          variant="action"
+          icon="{{statusIcon}}"
+          title="校园认证"
+          tagText="{{statusText}}"
+          tagTone="{{statusTone}}"
+          arrow="{{true}}"
+          last="{{true}}"
+          bind:tap="goVerify"
+        ></list-item>
+      </view>
+
+      <view class="list-group">
+        <list-item
+          variant="action"
+          icon="i-cal"
+          title="我发布的"
+          arrow="{{true}}"
+          data-url="/pages/mylist/mylist?kind=publish"
+          bind:tap="onMenu"
+        ></list-item>
+        <list-item
+          variant="action"
+          icon="i-people"
+          title="我参与的"
+          arrow="{{true}}"
+          data-url="/pages/mylist/mylist?kind=join"
+          bind:tap="onMenu"
+        ></list-item>
+        <list-item
+          variant="action"
+          icon="i-bell"
+          title="消息通知"
+          value="{{unreadText}}"
+          arrow="{{true}}"
+          data-url="/pages/messages/messages"
+          bind:tap="onMenu"
+        ></list-item>
+        <list-item
+          variant="action"
+          icon="i-edit"
+          title="编辑资料"
+          arrow="{{true}}"
+          last="{{true}}"
+          data-url="/pages/profile-edit/profile-edit"
+          bind:tap="onMenu"
+        ></list-item>
+      </view>
+
+      <block wx:if="{{isAdmin}}">
+        <section-header title="其他"></section-header>
+        <view class="list-group">
+          <list-item
+            variant="action"
+            icon="i-shield"
+            title="管理中心"
+            tagText="管理员"
+            tagTone="info"
+            arrow="{{true}}"
+            last="{{true}}"
+            data-url="/pages/admin/admin"
+            bind:tap="onMenu"
+          ></list-item>
+        </view>
+      </block>
+
+      <view class="me-about t-caption-2">青春有局 · v1.15.0</view>
+    </view>
+  </scroll-view>
+</view>

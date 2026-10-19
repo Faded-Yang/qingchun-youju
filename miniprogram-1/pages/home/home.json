@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "组局",
+  "usingComponents": {
+    "navigation-bar": "/components/navigation-bar/navigation-bar",
+    "chip-row": "/blocks/chip-row/index",
+    "list-item": "/blocks/list-item/index",
+    "empty-state": "/blocks/empty-state/index"
+  }
+}

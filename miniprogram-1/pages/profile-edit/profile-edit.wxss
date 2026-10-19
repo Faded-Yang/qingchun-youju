@@ -1,0 +1,106 @@
+/* =============================================================
+   编辑资料 · Apple 系 v4
+   -------------------------------------------------------------
+   版式：圆形头像 hero → 一整组白容器（昵称 / 性别 / 签名三行，
+   行间发丝线由 list-group 内的行自己画）→ 底部 action-bar 放保存。
+   输入框直接复用 components.wxss 的 .tf：
+     --c-fill-2 底 + --r-m 圆角，聚焦时叠 2rpx(--comp-focus-ring) --c-accent 描边
+   已删除：M3 Filled Text Field 的「仅上圆角 + 底部激活指示条」、
+   primary-container 头像环 + 相机角标、一叠 .pe-card 卡片。
+
+   ⚠ 覆盖 .cell / .tf / .mt 已有属性时选择器写两级：app.wxss 与页面 wxss
+   的注入顺序在小程序里没有保证，同权重谁赢是运气。
+   ============================================================= */
+
+.pe-body {
+  padding-top: var(--s-24);
+  /* 底部让开 action-bar（按钮 50dp + 栏内上下各 12dp）+ 安全区 */
+  padding-bottom: calc(var(--h-button) + var(--s-24) + var(--s-24) + var(--safe-b, 0px));
+}
+
+/* ---------- 头像 ---------- */
+.pe-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 var(--s-16) var(--s-24);
+  box-sizing: border-box;
+}
+.pe-ava-wrap { position: relative; }
+/* 头像 = 2 × 特大图标槽（48dp × 2 = 96dp，与 Apple 联系人页同量级） */
+.mt.pe-ava {
+  width: calc(var(--h-icon-xl) * 2);
+  height: calc(var(--h-icon-xl) * 2);
+  /* 无头像时是「首字占位」，用强调色 tint 底 + 强调色字；
+     原来是 --c-fill-2 灰底 + 灰字，看起来像图片没加载出来。 */
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+}
+.mt.pe-ava .mt-txt {
+  font-size: var(--t-title-1-size);
+  line-height: var(--t-title-1-lh);
+  font-weight: var(--fw-400);
+}
+.pe-tip {
+  margin-top: var(--s-12);
+  color: var(--c-accent);
+}
+
+/* ---------- 表单 ---------- */
+/* 行间发丝线：.cell 自己不带线（带线的是 list-item 组件），这里按
+   DESIGN-SPEC 2.1 补一条 —— 1rpx + scaleY(0.5) 逼近 0.25dp，左缩进 16dp。
+   ::before 画线，::after 是项目统一的状态层伪元素位。 */
+.cell.pe-row { position: relative; }
+.cell.pe-row::before {
+  content: '';
+  position: absolute;
+  left: var(--s-16);
+  right: 0;
+  bottom: 0;
+  height: var(--r-hairline);
+  background: var(--c-separator);
+  transform: scaleY(0.5);
+  transform-origin: 0 100%;
+  pointer-events: none;
+}
+.cell.pe-row:last-child::before { content: none; }
+
+.pe-label {
+  flex: none;
+  width: var(--comp-cell-label);
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-lh);
+  color: var(--c-label);
+}
+.tf.pe-field { flex: 1; min-width: 0; }
+.pe-input { text-align: left; }
+.pe-ph { color: var(--c-placeholder); }
+
+/* 签名行是两行以上的输入，标签跟第一行文字对齐 */
+.cell.pe-row-bio { align-items: flex-start; }
+.cell.pe-row-bio .pe-label {
+  padding-top: calc((var(--h-field) - var(--t-body-lh)) / 2);
+}
+.tf.pe-field-bio {
+  height: auto;
+  align-items: stretch;
+  padding: var(--s-10) var(--s-16);
+}
+/* 提到两级权重才压得住 components.wxss 的 `.tf textarea { height: 100% }` */
+.tf textarea.pe-bio { height: calc(var(--h-field) * 2); }
+
+/* 性别：值也用同一个输入框的盒子，三行才是同一种节奏 */
+.pe-picker { flex: 1; min-width: 0; }
+.tf.pe-picker-in { justify-content: space-between; }
+
+/* ---------- 字数 ---------- */
+.pe-count {
+  margin: var(--s-8) var(--s-16) 0;
+  text-align: right;
+  color: var(--c-label-2);
+  font-variant-numeric: tabular-nums;
+}
+.pe-count-warn { color: var(--c-danger); }
+
+/* ---------- 保存 ---------- */
+.btn.pe-save { flex: 1; }

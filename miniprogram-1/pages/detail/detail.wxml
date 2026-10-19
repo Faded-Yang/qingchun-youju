@@ -1,0 +1,204 @@
+<view class="page" style="--safe-b: {{safeBottom}}px">
+  <navigation-bar title="组局详情" back="{{true}}" scrolled="{{navScrolled}}"></navigation-bar>
+
+  <block wx:if="{{activity}}">
+    <scroll-view class="dt-scroll" scroll-y bindscroll="onScroll">
+      <!-- 全宽封面区。Apple 的全宽封面一律**直角**（实测 roundedBackground="false"），
+           所以这一块没有 border-radius，也不再是「一张 M3 Elevated Card」。
+           玩法身份色照 .cat-<type> 的规矩用：--cat-tint 铺底、--cat 给图标/文字。 -->
+      <view class="dt-hero cat-{{activity.type}}">
+        <view class="dt-hero-top">
+          <view class="dt-hero-tile">
+            <view class="i {{typeIco}} dt-hero-ico"></view>
+          </view>
+          <view class="tag {{statusCls}}">{{statusText}}</view>
+        </view>
+
+        <view class="dt-title t-title-1">{{activity.title}}</view>
+
+        <view class="dt-time">
+          <view class="i i-clock dt-clock"></view>
+          <text class="t-subhead">{{timeText}}</text>
+        </view>
+
+        <!-- 席位进度：轨道中性填充色，指示条取该玩法的实色（不再是 M3 的胶囊进度条） -->
+        <view class="dt-progress">
+          <view class="dt-track">
+            <view class="dt-fill" style="transform: scaleX({{seatRatio}})"></view>
+          </view>
+          <view class="dt-progress-tx">
+            <text class="dt-count t-headline">{{count}}</text>
+            <text class="dt-total t-caption-1">/ {{activity.needNum}} 人已报名</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 信息行：整组一个白容器 + 行间发丝线（不再是四张独立卡片） -->
+      <view class="list-group dt-info">
+        <list-item variant="text" title="集合地点" value="{{activity.location}}"></list-item>
+        <list-item variant="text" title="报名情况" value="{{count}} / {{activity.needNum}} 人"></list-item>
+        <list-item variant="text" title="费用" value="{{costText}}"></list-item>
+        <!-- 发起人一行右端放头像，走 list-item 的 right 具名插槽（插槽内容仍属页面，
+             class 由本页 wxss 负责） -->
+        <list-item variant="text" title="发起人" last="{{true}}">
+          <view slot="right" class="dt-owner">
+            <image wx:if="{{activity.owner.avatar}}" class="dt-owner-ava" src="{{activity.owner.avatar}}" mode="aspectFill"></image>
+            <view wx:else class="dt-owner-ava dt-owner-ava-t t-caption-1">{{ownerChar}}</view>
+            <text class="dt-owner-nick">{{activity.owner.nick}}</text>
+            <text wx:if="{{activity.owner.school}}" class="dt-owner-school t-caption-1">{{activity.owner.school}}</text>
+          </view>
+        </list-item>
+      </view>
+
+      <!-- 集合地点地图（有坐标才显示） -->
+      <view wx:if="{{hasGeo}}" class="card card-pad dt-block">
+        <view class="dt-block-head">
+          <text class="t-title-3">集合地点</text>
+          <view class="dt-link sl" hover-class="press" hover-start-time="0" bindtap="openLocation">
+            <view class="i i-locate dt-link-ico"></view>导航过去
+          </view>
+        </view>
+        <map
+          class="dt-map"
+          longitude="{{lng}}"
+          latitude="{{lat}}"
+          scale="16"
+          markers="{{mapMarker}}"
+          enable-rotate="{{false}}"
+          enable-overlooking="{{false}}"
+          bindtap="openLocation"
+        ></map>
+      </view>
+
+      <!-- 玩法说明 -->
+      <view wx:if="{{activity.desc}}" class="card card-pad dt-block">
+        <view class="t-title-3">玩法说明</view>
+        <view class="dt-desc t-subhead">{{activity.desc}}</view>
+      </view>
+
+      <!-- 组局成员 -->
+      <view class="card card-pad dt-block">
+        <view class="dt-block-head">
+          <text class="t-title-3">组局成员</text>
+          <text class="dt-seats t-caption-1">{{count}}/{{activity.needNum}}</text>
+        </view>
+        <view class="dt-members">
+          <view wx:for="{{members}}" wx:key="openid" class="dt-member">
+            <view class="dt-ava-wrap">
+              <image wx:if="{{item.avatar}}" class="dt-ava" src="{{item.avatar}}" mode="aspectFill"></image>
+              <view wx:else class="dt-ava dt-ava-t">{{item.nick[0]}}</view>
+              <view wx:if="{{item.role}}" class="dt-role">{{item.role}}</view>
+            </view>
+            <view class="dt-nick t-caption-1">{{item.nick}}</view>
+          </view>
+          <view wx:for="{{emptySeats}}" wx:key="*this" class="dt-member">
+            <view class="dt-ava dt-ava-empty"><view class="i i-plus dt-plus"></view></view>
+            <view class="dt-nick dt-nick-empty t-caption-1">虚位以待</view>
+          </view>
+        </view>
+        <view class="dt-tip t-footnote" wx:if="{{activity.status === 'recruiting'}}">满 {{activity.needNum}} 人自动成团，报名进度、成团提醒都会实时通知</view>
+        <view class="dt-tip dt-tip-ok t-footnote" wx:if="{{activity.status === 'matched'}}">
+          <view class="i i-check-c dt-tip-ico"></view>
+          已满员成团，准时到场，别让大家等哦
+        </view>
+      </view>
+
+      <!-- 组局群聊入口：只有发起人和已报名的同学可见（一行分组列表，不是卡片） -->
+      <view wx:if="{{canChat}}" class="list-group dt-chat">
+        <list-item
+          variant="action"
+          icon="i-chat"
+          title="组局群聊"
+          sub="约时间、约地点、问装备，都在这里说"
+          arrow="{{true}}"
+          last="{{true}}"
+          bind:tap="goChat"
+        ></list-item>
+      </view>
+
+      <!-- 给固定定位的 action-bar 让位（按钮 + 内边距 + 真实安全区 + 呼吸位） -->
+      <view class="dt-space"></view>
+    </scroll-view>
+
+    <action-bar>
+      <!-- 朋友圈单页模式：能力受限，只做只读展示 + 引导 -->
+      <view wx:if="{{singlePage}}" class="dt-single t-footnote">
+        朋友圈里看到这个组局 · 点右上角「···」前往小程序，即可报名和进群聊
+      </view>
+      <view wx:elif="{{activity.status === 'cancelled'}}" class="dt-cancelled t-subhead">该组局已取消</view>
+      <block wx:else>
+        <!-- 主操作。⚠ 这里**不能**加 .disabled —— components.wxss 的 .btn.disabled 带
+             pointer-events: none，而未认证用户点的正是这颗按钮（join 里会弹「去认证」引导） -->
+        <view
+          wx:if="{{!mine && !joined && activity.status === 'recruiting'}}"
+          class="btn btn-primary dt-btn"
+          hover-class="press"
+          hover-start-time="0"
+          bindtap="join"
+        >
+          <view class="i i-plus dt-btn-ico"></view>
+          {{profile && profile.verifyStatus !== 'verified' ? '先认证再报名' : '立即报名'}}
+        </view>
+        <!-- 已满员：次级操作（tinted），同样不加 disabled -->
+        <view
+          wx:elif="{{!mine && !joined && activity.status === 'matched'}}"
+          class="btn btn-ghost dt-btn"
+          hover-class="press"
+          hover-start-time="0"
+          bindtap="goHome"
+        >已组队成功 · 去逛逛别的</view>
+
+        <!-- 发起人 / 已报名的同学：都给分享入口，方便拉人凑局 -->
+        <block wx:elif="{{mine || joined}}">
+          <button class="btn btn-ghost dt-btn dt-share" open-type="share" hover-class="press" hover-start-time="0">
+            <view class="i i-share dt-btn-ico"></view>{{mine ? '分享拉人' : '邀请同学'}}
+          </button>
+          <view
+            wx:if="{{mine}}"
+            class="btn btn-danger-ghost dt-btn {{canCancel ? '' : 'disabled'}}"
+            hover-class="press"
+            hover-start-time="0"
+            bindtap="cancel"
+          >取消组局</view>
+          <view
+            wx:elif="{{canLeave}}"
+            class="btn btn-danger-ghost dt-btn"
+            hover-class="press"
+            hover-start-time="0"
+            bindtap="leave"
+          >退出组局</view>
+          <view wx:else class="btn btn-plain dt-btn disabled">
+            <view class="i i-check dt-btn-ico"></view>你已报名
+          </view>
+        </block>
+      </block>
+    </action-bar>
+  </block>
+
+  <!-- 加载骨架：形状对齐真实版式（直角封面带 + 分组白容器），加载完成时不会跳一下 -->
+  <view wx:elif="{{loading}}" class="dt-sk">
+    <view class="dt-sk-hero sk-shine"></view>
+    <view class="list-group dt-sk-group">
+      <view wx:for="{{[1, 2, 3, 4]}}" wx:key="*this" class="cell dt-sk-row">
+        <view class="sk-shine dt-sk-k"></view>
+        <view class="sk-shine dt-sk-v"></view>
+      </view>
+    </view>
+    <view class="card card-pad dt-block">
+      <view class="sk-shine dt-sk-t"></view>
+      <view class="sk-shine dt-sk-l"></view>
+      <view class="sk-shine dt-sk-l dt-sk-l2"></view>
+    </view>
+  </view>
+
+  <!-- 加载完成但没有数据：分享链接失效 / 组局已删除 -->
+  <empty-state
+    wx:else
+    icon="i-search"
+    title="这个组局不存在或已被删除"
+    desc="可能是分享链接失效了，回首页看看别的局吧"
+    btnText="去首页看看"
+    extClass="fade"
+    bind:action="goHome"
+  ></empty-state>
+</view>

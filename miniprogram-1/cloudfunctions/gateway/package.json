@@ -1,0 +1,10 @@
+{
+  "name": "gateway",
+  "version": "1.0.0",
+  "description": "组局平台统一网关",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3",
+    "nodemailer": "^6.9.14"
+  }
+}

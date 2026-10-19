@@ -1,0 +1,27 @@
+<view wx:if="{{show}}" class="pp-mask" catchtouchmove="noop">
+  <view class="pp-card">
+    <view class="pp-title">用户隐私保护提示</view>
+
+    <view class="pp-body">
+      <text>感谢你使用「校园组局」。为了给你找附近的局、以及在你认证时读取学生证照片，我们需要在对应功能中获取你的</text>
+      <text class="pp-strong">位置信息</text>
+      <text>与</text>
+      <text class="pp-strong">相册 / 相机</text>
+      <text>权限，仅用于该功能本身，不会用于其他用途。</text>
+      <text>请阅读并同意</text>
+      <text class="pp-link" bindtap="openPrivacy">《用户隐私保护指引》</text>
+      <text>后继续使用。</text>
+    </view>
+
+    <view class="pp-actions">
+      <button class="pp-btn pp-ghost" hover-class="pp-btn-press" bindtap="onDisagree">暂不同意</button>
+      <button
+        id="agree-btn"
+        class="pp-btn pp-primary"
+        hover-class="pp-btn-press"
+        open-type="agreePrivacyAuthorization"
+        bindagreeprivacyauthorization="onAgree"
+      >同意</button>
+    </view>
+  </view>
+</view>

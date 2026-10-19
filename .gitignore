@@ -1,0 +1,38 @@
+# =============================================================
+# 青春有局 · 版本控制忽略清单
+# =============================================================
+
+# ---- 私有凭据：绝不提交 ----
+miniprogram-1/cloudfunctions/gateway/config.local.js
+_tools/token.txt
+
+# ---- 依赖 ----
+node_modules/
+**/node_modules/
+
+# ---- 微信开发者工具的本地机器设置（含个人路径/端口）----
+project.private.config.json
+**/project.private.config.json
+miniprogram-1/.cloudbase/
+
+# ---- 打包/中间产物 ----
+*.zip
+*.7z
+*.log
+
+# ---- 体积大的研究素材（apk 解包产物，课程报告用完可删）----
+_research/apk/
+_research/hypergryph/
+_research/liquid-glass/
+_research/m3x/
+_research/*.tar.gz
+
+# ---- 截图存档（每轮复核都生成，不具版本意义）----
+_shots/
+
+# ---- 系统垃圾 ----
+Thumbs.db
+.DS_Store
+desktop.ini
+# ---- third-party IDE skill package (not our code) ----
+wechatide-skill/

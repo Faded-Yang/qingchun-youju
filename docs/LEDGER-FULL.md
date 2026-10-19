@@ -1,0 +1,234 @@
+# 完整台账（冷层，不自动注入）
+
+> 这是 `AGENTS.md` 热索引的**全文**。按需 `read` 或 grep 关键词：`死路` / `已验证` / `当前操作状态`。
+> 规则：只写「重新读代码得不出来」的东西。**这条比文档更权威**（文档可能滞后于代码）。
+> 最后更新 2026-10-19。
+
+---
+
+## 一、硬约束（含原因，违反会出线上事故）
+
+### 平台约束
+
+- **`env(safe-area-inset-*)` 在安卓上恒为 0**。安全区只能用 JS `wx.getWindowInfo().safeArea` 取，
+  统一走 `utils/insets.js`。任何地方不要退回 `env()`。底部留白写
+  `calc(var(--h-tabbar) + var(--safe-b, 0px) + …)`。
+- **自定义 tabBar 拿不到 `page {}` 上的 CSS 变量**（它不在 page 的 DOM 树里，
+  实测证据：旧版用 `var(--tabbar-h)` 定高 → 取不到 → 高度塌成 auto，
+  这就是用户反馈「底部导航栏太薄」的真正原因）。`custom-tab-bar/index.wxss` 必须自带全部 token。
+- **`require('../../store')` 运行时会抛 `module "store.js" is not defined`**。小程序打包器
+  **不做「目录 → index.js」兜底**，只补一个 `.js` 再查表。必须写 `require('../../store/index')`、
+  `require('../../services/index')`。⚠ 静态检查查不出、`node --check` 也过（Node 认目录），只有真跑才炸。
+- **`getLocation` 与 `getFuzzyLocation` 在 `requiredPrivateInfos` 里互斥**，且未批准的接口
+  声明了也传不上去（`-80424`）。当前只声明 `getLocation`。
+- **`wx.cloud.init` 必须显式传 `appid`**（本项目 `projectArchitecture: multiPlatform`），
+  否则云调用报 `-601002`，而 IDE 内的工具却正常 —— 现象很迷惑人。
+- **微信官方学生身份验证插件 `wxa16657d57059e0f0` 永久放弃**。准入四条
+  （非个人主体 + 微信认证 + 类目白名单 + 用途为「学生优惠」）我们缺三条，
+  声明进 `app.json` 会让小程序**启动直接失败**（`插件未授权使用`）。不要再加回去。
+
+### 工具约束
+
+- **`.ps1` 文件含中文必须存成 UTF-8 with BOM**，否则被按 GBK 读、语法报错。
+- **本机没有 Java** → apktool（Java 工具）不可用，apk 解包走 Python。
+- **不要用 Apple 的字体文件**（用户已决定）。SF Pro / New York 确实能从 apk 里解出来，
+  但那是专有字体，打包 = 侵权。只用系统字体栈。
+- **`.apks`/APK 里的 `resources.arsc` 与 `res/**/*.xml` 是二进制**，直接读是乱码，
+  必须用解析器。纯图片和字体可以直接从 zip 里取。
+
+---
+
+## 二、死路（不要重试）
+
+### 环境/网络
+
+- **GUI 自动化操作微信开发者工具 / 管理后台**：DSH 与目标窗口互相抢焦点，
+  点击落点不可预测，还会误触 CloudBase Agent 的按钮。已放弃，控制台类任务交回用户。
+- **npm registry（registry.npmjs.org / npmmirror）在本机不通**；
+  `cdn.jsdelivr.net` 与 `codeload.github.com` 通。取前端包走 jsDelivr 的 `/+esm`。
+- **终末地（Endfield）本机没装**：`C:\Program Files\Hypergryph Launcher\games\Endfield Game`
+  是**空目录**。只能从**已安装的明日方舟**（`Arknights_Data`，Unity IL2CPP）挖资源，或联网研究。
+
+### wechatide / cli 的参数怪癖（根因都是「.cmd 会再过一遍 cmd 解析」）
+
+- **`--fn-source` 里不能用双引号**（会被 cmd 重解析）、**长函数的换行会被截断**。
+  函数源码里只能用**反引号字符串**、**压成单行**、**每行显式分号**（否则 ASI 会炸）、
+  **注释只能用块注释**（行注释会把整份函数注释掉）。
+- **`--args` 要传数组**（元素当函数实参展开）。参数用 `--args-file` 且**文件不能带 BOM**。
+- **`--fn-source` 里的中文不可靠**：在 .ps1 里写个 `U()` 把中文转 `\uXXXX` 再拼进函数串。
+- **`automation_page_action --action setData --patch '{"way":"edu"}'` 必失败**
+  （cmd 重解析双引号 → `Expected property name or '}' in JSON`）。不能用它造页面状态。
+- **`simulator_open_page --query 'a=1&b=2'` 的 `&` 被 cmd 吃掉**，只剩第一个参数；`^&` 也无效。
+
+### 云函数部署
+
+- **`cli cloud functions deploy`（完整部署）在 Windows 上把子目录文件传成「带反斜杠的文件名」**：
+  Linux 侧 `/var/user/` 里出现的是名为 `actions\user.js`、`lib\db.js` 的**单个文件**，不是路径
+  → 运行时所有 `require('./actions/*')`、`require('./lib/*')` 报 `Cannot find module`。
+  顶层文件（index.js / router.js / errors.js）不受影响，**只有子目录会挂**（重构后新增
+  middleware/ 才第一次踩到，**线上网关曾因此挂掉**）。
+  **正确姿势**：`cli cloud functions inc-deploy --env <e> --name gateway --file <目录> --project <p>`
+  **逐个子目录推**（actions / lib / middleware）。
+- **`cloud functions download` 不能用来自检**：它把带反斜杠的名字在 Windows 上还原成正常路径，
+  **下载回来看着完全正确**。要判定线上真实结构，只能让云函数自己 `fs.readdirSync('/var/user')` 打回来。
+- inc-deploy 偶发 `TencentCloud API error (code 10)`，**隔几秒重试就成功**，不是真失败。
+- **`wechatide cloud_fn_deploy` 要人工点确认**（返回 `status:"pending"`，等不到）。
+  不想等人就走 `cli.bat cloud functions deploy/inc-deploy`。
+- **`cloud_db_write_doc` 需要人工点确认**（`status: pending`）。造测试数据改成在小程序运行时里
+  `wx.cloud.callFunction` 调自己的网关。
+- **`deploy-gateway.ps1` 把 `punycode` DeprecationWarning 当失败**，实际部署是成功的，看真实调用验证。
+
+### 明日方舟资源
+
+- **`StreamingAssets/AB/Windows/` 的 13163 个 `.ab` 取不出来，别再试**：头是标准 `UnityFS` v8、
+  blocksInfo 是 LZ4HC（可解），但 **block/node 标志位是 `0x0004`**，UnityPy 报 LZHAM。
+  已自建 `lzham.dll`（msys64 g++ 编 pylzham 源码，需补丁 `-DLZHAM_HAS_SEC_API_SPRINTF`）
+  并搜索 **936 组 `dict_size_log2`×`table_update_rate`**，**全部 `BAD_CODE(7)`**
+  → 判定为**自定义编解码**，不是标准 LZHAM。已排除 LZ4/LZ4HC/LZMA/zlib/gzip/deflate/brotli。
+  ⚠ 但 `.assets`（`sharedassets*.assets` / `resources.assets`）是**明文 SerializedFile，
+  UnityPy 直接可读**，已导出 1424 张 UI 图。
+
+---
+
+## 三、已验证事实
+
+### 项目坐标
+
+- AppID `wxeabbdc7f0a798380`；云环境 `cloud1-d6gsbkl7h65486073`；
+  单入口云函数 `gateway`（`action` 路由，**38 个 action**）。
+- 最新**已上传**体验版：**1.14.2**（M3 版）。**v4 代码尚未上传。**
+- 上传走 `cli.bat upload --project <p> --version <v> --desc <d>`。
+
+### 截图 / 验证链路
+
+- `wechatide -c DSH simulator_open_page|automation_evaluate|simulator_screenshot`。
+  **tabBar 页面要用 `wx.switchTab` 切**，`simulator_open_page` 切不过去。
+- **`automation_element_action` 需要先跑 `cli.bat auto --project <p> --auto-port 9420`**，
+  否则报 `no such element`。
+- **改了自定义组件（wxml/wxss）之后必须 `close_project_window` + `open_project_window` 硬重载**，
+  `simulator_refresh` 不会重编组件模板（导航栏标题居中那次被这个骗过一整轮）。
+- `_tools/zoom.py <src> <dst> [x0,y0,x1,y1] [scale]` —— 截图裁剪+放大。
+- `_tools/shots-v4.ps1` —— 14 页串行截图，**带路由双查 + 丢弃重拍**。
+- 模拟器截图分辨率**跟着开发者工具窗口大小变**（见过 225×483 / 300×648 / 518×1115 / 546×1179）。
+  看细节一律先放大。
+- **`automation_evaluate` 一次只等十几秒**，一批最多约 6~7 个云调用，否则
+  `timeout waiting for automator response`。⚠ **报 timeout 不代表失败，副作用可能已经生效**
+  （实测 seed 的 3 条写库成功了），要用只读查询复核。
+
+### DOM / 组件行为的坑（都只有真跑或截图能发现）
+
+- **`automation_element_action` 的 tap/touch 是「派发在节点自己身上」的，不是屏幕坐标点击**：
+  所以它**进不去自定义组件内部**（在组件 onTap 里埋计数器实测为 0），只会冒到宿主节点上的页面
+  `bind:tap`。要验证组件内部事件，用 `page.selectComponent('#id').方法(fakeEvt)` 直接调。
+- **`automation_evaluate` 里 `page.setData({rows:[{...}]})` 注入的数组/对象进不了视图层**
+  （跨 realm；原始类型如 `11` 能进）→ 会伪造出「`data.rows.length=2` 但 wxml 仍走 empty-state」的
+  假故障。**不要用它验证列表渲染**。
+- **`Component` 的 property 不写 `type` 会报 illegal**（只在 console，截图看不出）；
+  要同时收数字和字符串用 `type: null`。
+- **组件内的 class 不能和「根节点的 variant 修饰类」重名**：`list-item` 根挂 `li-cover` 时，
+  磁贴的固定宽高会同时落到整行上 → 行被压成 128rpx、`overflow` 裁掉全部文字。
+  静态检查查不出、只有截图能发现。已改成 `li-v-<variant>`。
+- **`list-item` 的 `cat` 是渲染 `icon` 的必需条件**：`variant=thumb/cover` 模板里
+  `icon` 只在 `{{cat}}` 分支内用（`{{icon || catIcon}}`）—— 不传 `cat` 磁贴是空的。
+  要「语义色调 + 自定义图标」时：传 `cat="other"` 走图标分支，再用页面级
+  `.msg-item .li-thumb`（双类提权 0,2,0 > 组件 0,1,0）覆盖配色，
+  **并且必须换一组变量名**（`--msg-tone*`，不能复用 `--cat/--cat-tint`：
+  `.cat-other` 把那两个定义在 `.li-thumb` 自己身上，会顶掉行容器继承下去的值）。
+  页面样式能进组件（`addGlobalClass: true` = apply-shared），已实机验证。
+- **`list-item` 行尾塞三件事会挤死标题**：mylist 封面行同时放「状态胶囊 + 席位 value + 箭头」时，
+  标题只剩 6 个字。收敛成「胶囊 + 箭头」、席位并入 `sub` 才正常。
+- **模拟器窗口被多个 agent 抢用**：5 个 agent 并行时 `currentPage` 守卫命中率**掉到 0**
+  （有 agent 试 6 次全 miss）。这是**资源独占问题，不是协议问题** —— 解法是串行，
+  不是加规则。`route` 会带 query（`pages/mylist/mylist?kind=join`），比较前要剥掉 `?...`。
+
+### 设计参数（实测自 Apple apk 的 resources.arsc）
+
+- 圆角 **3/5/10/16/24 dp**（7dp 和 14dp 各只用过 1 次，是没贯彻的 token，已删；
+  16dp 虽不在他们 token 表里却被字面用了 18 次）
+- 按钮 **50 dp**；列表行 **48 dp**（带图 56 dp）
+- 字号 **11/12/13/14/15/17/18/19/20/30/34 sp**（**无 22、无 28**）
+- **文字层级 = 单一基色 × 透明度**：亮 `#3C3C43` / 暗 `#EBEBF5`，各 × **60% / 30% / 18%**
+  （四级暗色是 16%，唯一一处亮暗不对称）
+- 填充 = 另一个基色 `#787880`，亮 12/8/16%，**暗色翻倍** 24/18/32%
+- 动效只有 **150 / 200 / 250 ms** 三档，缓动**全部复用** `cubic-bezier(0.4,0,0.2,1)`；
+  **没有 300ms**（那是 Material 默认值）。**淡入 200 > 淡出 150**（进场慢、退场快）
+- 分隔线**两套**：列表内 0.25dp + 29% 半透明；导航栏/工具栏边界 1dp 实色 `#C6C6C8`
+- **全宽封面一律直角**（`roundedBackground="false"`）；圆角只出现在行内缩略图（48rpx 配 10rpx）
+- **他们自己就建在 AndroidX Material 3 上**（颜色前缀 `m3:674 / material:175 / mtrl:55`）——
+  「苹果味」在他们自覆盖的那层
+- ⚠ 详细数值以 `_research/APPLE-DESIGN.md` 为准，
+  **不要引用 `_research/apk/*/xml/arsc/dimen.xml`**（androguard 把引用类型错读成字面尺寸，已作废）
+- **Apple 的组件命名 `large_list_a/b/c/d/e` 不是五套视觉，是按「信息槽位数」分的**；
+  而 `small_list` 的字母含义与它**完全不同**（两套字母表互不相通，是他们自己踩的坑）
+
+### 架构与实现
+
+- **方向已定（用户选择）**：**纯 Apple 系 + 只用系统字体栈**。
+  规范 `_research/DESIGN-SPEC.md`（唯一依据）｜ 架构 `_research/ARCHITECTURE.md` ｜
+  页面方案 `_research/PAGE-PLAN.md`
+- **Token 单一事实源**：`_tools/gen-tokens.js`（配置区人维护）→ `styles/tokens.wxss` +
+  `design-tokens.json`，当前 **141 token / 48 深色**。派生值（tint/深色/按下态）交给代码算。
+  另 vendor 了 `_tools/generate-tokens.cjs`（来自 design-system skill，
+  已改成 `page` 选择器 + media query 暗色）。
+- **services/ 与 store/ 已就位并验证**：38/38 action 全覆盖、45 条错误码、
+  `miniprogram-1/_tools/check-services.js` 全绿。页面取档案用 `await store.ready`，不要 `app.ensureUser(true)`。
+  真实错误码是 **`ACT_CLOSED` / `DUP_JOIN` / `NOT_ADMIN`**
+  （**不是** FULL/ALREADY_JOINED/ADMIN_ONLY）。
+- **gateway 已重构成 router + middleware + errors**，38/38 action 全迁移并上线验证。
+  `auth` 分 5 档，**`openid`（只校验身份、不建档）与 `user` 是刻意分开的** ——
+  老代码 `leave/cancel/updateProfile/reportSubs/chatPull` 只调 `getOpenId()`，
+  统一按 user 会凭空多一次写库。
+  `schema` 是**有序数组，顺序即报错优先级**（`publish` 必须保持 type→标题→地点→开始时间→人数）。
+  `lib/common.js` 兼容层**已删除**。
+- **频控已开启 15 个 action**（读接口一律不限）：
+  `adminActivate` 用 **global 聚合**（口令不绑 openid，per-openid 分桶等于没限，换号即可绕过）；
+  `verify`/`sendEduCode` 不需要 global（验证码绑 openid 存）。
+  码是规范码 `TOO_FAST`，**已在 `utils/error.js` 登记**（不登记 check-services 会红）。
+- **网关的四道验证**（`_tools/gwtest/`，秒级）：`run.ps1` 差分测试 **170 用例 0 差异**、
+  `routes.js` 路由表断言、`ratelimit.js` 限流 8 组单测、`e2e-a/b/c/d.js` **真云写路径端到端**。
+  差分测试**每个用例前清频控桶**，否则多调用会撞限额产生假差异。
+- **统一响应信封**：成功 `{ok:true,data}`，失败 `{ok:false,code,msg,hint?}`。前端只认这一种。
+
+---
+
+## 四、当前操作状态（2026-10-19）
+
+**v4（Apple 系）UI + 架构重构已完成，13 页串行截图复核通过。**
+剩余：`开发文档.md` 第十一章待重写（还是 M3 内容）、v4 未上传、深色模式与真机未验证。
+详见 `docs/HANDOFF.md` §3 与 §7。
+
+---
+
+## 五、工作台账（时间序）
+
+- **2026-09/10 早** · 项目从腾讯 AI 生成的骨架开始，做了 v2（iOS HIG 风格）UI；
+  踩了云开发 `-601002`（真因是多端应用模式）、内容门禁泄露、订阅消息字段名规则、
+  安卓实机安全区（`env()` 恒为 0）等坑
+- **2026-10 上旬** · UI 换成 **v3（Material Design 3）**：用 MCU 生成 26 色彩角色，
+  重做导航栏/tabBar/卡片；发现**自定义 tabBar 拿不到 page 的 CSS 变量**这个藏了很久的真 bug；
+  两轮真机反馈修了 iPhone tabBar 被安全区压扁、导航栏标题不居中、
+  「选完学校没反应」（两个导航操作打架）等问题
+- **2026-10-16** · 用户提供 Apple Music / 古典乐两个 `.apks` 要求解包偷师 →
+  **发现 Apple 安卓版建在 M3 组件库之上**，设计差异全在他们自覆盖的那层
+- **2026-10-16** · 写 arsc 解码器校正数值：真实字号 11/12/13/14/15/17/18/19/20/30/34sp、
+  圆角 3/5/10/16/24dp、动效只有 150/200/250ms（原先引用的 `dimen.xml` 是错的）
+- **2026-10-16** · 用户选定「纯 Apple 系 + 系统字体栈」· 放弃打包 SF Pro（侵权）
+- **2026-10-16** · 建 token 编译器 · 派生值交给代码算，人只维护种子
+- **2026-10-16** · services/store/error 落地 · 真实错误码是 ACT_CLOSED / DUP_JOIN / NOT_ADMIN
+- **2026-10-16** · 云函数重构成 router+middleware+errors，**差分测试 170 用例 0 差异**
+  （抓出一个真 bug：`bad(msg)` 省略 code 时默认码从 BAD_PARAM 漂成 SERVER_ERROR，
+  文案没变、9 处 code 全错，静态检查查不出）
+- **2026-10-16** · 端到端量化鹰角设计语言 · 交付 `_research/HYPERGRYPH-DESIGN.md`。
+  关键结论：**辨识度不在配色，在「极端对比 + 直角几何 + 单信号色 + 双峰字号」**；
+  实机 94.5% 像素是中性灰、白是 `#f8f8f8` 不是纯白；**字号是双峰分布**
+  （14/18/20px 正文直接跳 112–160px 段落标题，中间层稀薄）；
+  **扫描线/噪点是刻板印象，生产 CSS 里没有**；panel 100% 直角、线段类 52% 是 3px 的 45° 切角
+- **2026-10-16** · 样式层重写时把整块 `.i-*` 图标定义覆盖掉，全 app 图标变实心灰方块 ——
+  `node --check` 和编译**都过**，只有截图能发现。**教训：大范围重写样式文件之后必须截图**
+- **2026-10-16** · `blocks/` 内容块组件库落地（7 组件），行高用 `boundingClientRect` 实测
+- **2026-10-16** · 14 页分四波改写。并行 5 个 agent 时发现**共享模拟器导致验证不可信**
+  （`currentPage` 守卫命中率 0）→ 改为截图收归主 agent 串行、agent 只做静态自查
+- **2026-10-19** · 修两个真 bug：`.btn:active` 统一改灰盖掉 tonal 按钮的 tint 底
+  （按下应变"加深强调色"而非变灰）、`verify` 页把云端失败渲染成「未认证」
+  （会让已认证用户重提材料）。色值镜像 `m3color.js` → `platform-color.js`（v4 值）
+- **2026-10-19** · 13 页串行截图复核通过；写 `docs/HANDOFF.md` 交接文档

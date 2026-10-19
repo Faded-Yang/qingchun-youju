@@ -1,0 +1,65 @@
+<view class="page" style="--safe-b: {{safeBottom}}px">
+  <navigation-bar title="消息通知" back="{{true}}" scrolled="{{navScrolled}}"></navigation-bar>
+
+  <!-- 头部信息行 + 「全部已读」（纯文字按钮样式 .btn-text）。
+       没有未读时整颗按钮不渲染 —— 一个点不动的按钮不该占着位置 -->
+  <view class="msg-head">
+    <view class="msg-head-l">{{unread > 0 ? unread + ' 条未读' : '组局动态、成团提醒都会出现在这里'}}</view>
+    <view
+      wx:if="{{unread > 0}}"
+      class="btn btn-text btn-sm msg-readall"
+      hover-class="press"
+      hover-start-time="0"
+      bindtap="readAll"
+    >全部已读</view>
+  </view>
+
+  <scroll-view class="msg-scroll" scroll-y bindscrolltolower="onMore" bindscroll="onScroll">
+    <!-- 骨架：形状对齐 list-item 的 thumb 行（白分组容器 + 56dp 行 + 发丝线） -->
+    <view wx:if="{{!ready}}" class="list-group msg-group">
+      <view wx:for="{{[1, 2, 3, 4]}}" wx:key="*this" class="cell sk-row">
+        <view class="sk-thumb sk-shine"></view>
+        <view class="sk-lines">
+          <view class="sk-line sk-shine"></view>
+          <view class="sk-line sk-line-2 sk-shine"></view>
+          <view class="sk-line sk-line-3 sk-shine"></view>
+        </view>
+      </view>
+    </view>
+
+    <block wx:elif="{{list.length}}">
+      <!-- 每行外面包一层：未读小圆点画在左侧留白里（iOS 邮件那套），
+           行内容不位移；色调变量也挂在这一层（见 messages.wxss） -->
+      <view class="list-group msg-group">
+        <view
+          wx:for="{{list}}"
+          wx:key="_id"
+          class="msg-item {{item.read ? '' : 'msg-item-unread'}} msg-tone-{{item.tone}}"
+        >
+          <list-item
+            variant="thumb"
+            index="{{index}}"
+            title="{{item.title}}"
+            sub="{{item.content}}"
+            value="{{item.timeText}}"
+            icon="{{item.icon}}"
+            cat="other"
+            last="{{index === list.length - 1}}"
+            bind:tap="onTap"
+          ></list-item>
+        </view>
+      </view>
+      <view class="pad-tabbar">
+        <view class="load-more">{{hasMore ? (loading ? '加载中…' : '上拉加载更多') : '— 没有更多消息了 —'}}</view>
+      </view>
+    </block>
+
+    <empty-state
+      wx:else
+      icon="i-bell"
+      title="暂无消息"
+      desc="报名组局、组队成功、组局取消都会第一时间通知你"
+      extClass="fade"
+    ></empty-state>
+  </scroll-view>
+</view>
