@@ -46,6 +46,9 @@ Page({
     // 用像素而不是 class 切换，是为了让手指拖动时能跟手；松手再吸附到两端。
     sheetOffset: 0,
     sheetMax: 254,
+    // 拖动中的临时位移（和 sheetOffset 分开，松手才落正式值）
+    dragging: false,
+    dragOffset: 0,
     mapMoved: false,
     loading: true,
     hint: '',            // 空状态/错误提示
@@ -382,19 +385,60 @@ Page({
     this.setSheet(!this.data.sheetOpen)
   },
 
-  setSheet(open) {
-    this.setData({
-      sheetOpen: open,
-      sheetOffset: open ? 0 : this.data.sheetMax
-    })
-    // 可视区域变了，重新把标记框到抽屉上方
-    setTimeout(() => this.fitPoints(), 60)
+  // ---------- 抽屉拖动 ----------
+  // 教训（真机反馈过两次）：
+  //   ① 绑在整块抽屉上 → 和列表滚动抢手势，表现为「划不动」；
+  //   ② 每次 touchmove 都 setData 且不节流 → 跨层通信太密，表现为「不跟手」。
+  // 所以：只绑头部 + catchtouchmove 吃掉滚动 + 按帧限流（≤60 次/秒）。
+  onHeadTouchStart(e) {
+    const t = (e.touches && e.touches[0]) || {}
+    this._drag = {
+      startY: Number(t.clientY) || 0,
+      base: this.data.sheetOpen ? 0 : this.data.sheetMax,
+      max: this.data.sheetMax,
+      latest: this.data.sheetOffset,
+      lastAt: 0,
+      moved: false
+    }
+    this.setData({ dragging: true, dragOffset: this.data.sheetOffset })
   },
 
-  // WXS 手势结束回调（视图层已经改好 transform，这里只落数据 + 重算标记位置）。
-  // 拖动过程**不经过逻辑层**，所以只有这一处 setData，跟手的关键就在这。
-  onSheetSettle(open) {
-    this.setData({ sheetOpen: !!open, sheetOffset: open ? 0 : this.data.sheetMax })
+  onHeadTouchMove(e) {
+    const d = this._drag
+    if (!d) return
+    const t = (e.touches && e.touches[0]) || {}
+    const y = Number(t.clientY) || 0
+    let next = d.base + (y - d.startY)
+    if (next < 0) next = 0
+    if (next > d.max) next = d.max
+    if (Math.abs(y - d.startY) > 4) d.moved = true
+    d.latest = next
+    // 限流：一帧最多更新一次（16ms），避免 setData 把渲染队列塞满
+    const now = Date.now()
+    if (now - d.lastAt < 16) return
+    d.lastAt = now
+    this.setData({ dragOffset: next })
+  },
+
+  onHeadTouchEnd() {
+    const d = this._drag
+    this._drag = null
+    if (!d) return
+    // 位移小于阈值 = 点击，交给 bindtap 处理，位置还原
+    if (!d.moved) {
+      this.setData({ dragging: false, dragOffset: this.data.sheetOffset })
+      return
+    }
+    this.setSheet(d.latest < d.max / 2)
+  },
+
+  setSheet(open) {
+    this.setData({
+      sheetOpen: !!open,
+      dragging: false,
+      sheetOffset: open ? 0 : this.data.sheetMax,
+      dragOffset: open ? 0 : this.data.sheetMax
+    })
     setTimeout(() => this.fitPoints(), 60)
   },
 
