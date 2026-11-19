@@ -1,17 +1,30 @@
 // =============================================================
 // 抽屉拖动手势（WXS：在视图层处理，不经过 setData）
 // -------------------------------------------------------------
-// 官方文档（界面渲染 / WXS 响应事件）原文：
-//   一次 touchmove 需要 2 次逻辑层与渲染层通信 + 一次渲染，耗时较大；
-//   而 WXS 事件在 Webview 里响应，可用 ownerInstance 直接 setStyle。
-//   并且「如果触发事件的组件是在页面内的，ownerInstance 表示的是页面实例」。
+// 为什么必须 WXS：官方文档写明一次 touchmove 要 2 次逻辑层↔渲染层通信 + 一次渲染，
+// 用 setData 驱动位移必然落后手指。WXS 在 View 层响应，可直接 setStyle。
+// 页面级 WXS 的 ownerInstance 就是页面实例（官方原文）。
 //
-// WXS 限制（都是实测踩到的）：
-//   - ES5 子集：不能用 const/let/箭头函数/模板字符串
-//   - 不能调用 Number() / parseInt() / Math.*
-//   - 不能 new Date()，要时间戳用内置的 getDate() —— 写 new Date() 会报
-//     「Unexpected token Date」，而且**整个页面白屏**，很难一眼看出是 WXS 的锅
+// WXS 限制（全是实测踩到的，报错都长成 Unexpected token）：
+//   - ES5 子集：不能 const/let/箭头函数/模板字符串/解构
+//   - 不能调用 Number() / parseInt() / Math.*  → 用 * 1、-、比较 代替
+//   - 不能 new Date() → 用内置 getDate()；写错会让整页白屏且 console 无报错
+//   - 页面级 ownerInstance **没有 setState/getState**（那是组件实例的 API，
+//     调用即抛错、整个处理器中断）→ 拖拽状态用本文件的模块级变量保存
 // =============================================================
+
+// 模块级状态：WXS 模块在页面内是单例，跨事件保持
+var drag = {
+  active: false,
+  startY: 0,
+  base: 0,
+  max: 0,
+  cur: 0,
+  v: 0,
+  lastY: 0,
+  lastAt: 0,
+  moved: false
+}
 
 function sheetOf(ins) {
   return ins.selectComponent('.nb-sheet')
@@ -23,37 +36,35 @@ function start(event, ins) {
   var max = ds.max * 1
   if (max !== max) max = 0
   var open = ds.open === true || ds.open === 'true'
-  ins.setState({
-    startY: t.clientY,
-    base: open === true ? 0 : max,
-    max: max,
-    cur: open === true ? 0 : max,
-    moved: false,
-    lastY: t.clientY,
-    lastAt: getDate().getTime(),
-    v: 0
-  })
+  var base = open === true ? 0 : max
+  drag.active = true
+  drag.startY = t.clientY
+  drag.base = base
+  drag.max = max
+  drag.cur = base
+  drag.lastY = t.clientY
+  drag.lastAt = getDate().getTime()
+  drag.v = 0
+  drag.moved = false
 }
 
 function move(event, ins) {
-  var s = ins.getState()
-  if (!s || !s.max) return false
+  if (!drag.active) return false
   var t = event.touches[0]
-  var dy = t.clientY - s.startY
-  if (dy > 4 || dy < -4) s.moved = true
-  var cur = s.base + dy
+  var dy = t.clientY - drag.startY
+  if (dy > 4 || dy < -4) drag.moved = true
+  var cur = drag.base + dy
   if (cur < 0) cur = 0
-  if (cur > s.max) cur = s.max
-  s.cur = cur
+  if (cur > drag.max) cur = drag.max
+  drag.cur = cur
   var now = getDate().getTime()
-  var dt = now - s.lastAt
+  var dt = now - drag.lastAt
   if (dt > 0) {
-    var v = (t.clientY - s.lastY) / dt
-    s.v = s.v * 0.6 + v * 0.4
-    s.lastY = t.clientY
-    s.lastAt = now
+    var v = (t.clientY - drag.lastY) / dt
+    drag.v = drag.v * 0.6 + v * 0.4
+    drag.lastY = t.clientY
+    drag.lastAt = now
   }
-  ins.setState(s)
   var sheet = sheetOf(ins)
   if (sheet) {
     sheet.setStyle({ transform: 'translateY(' + cur + 'px)', transition: 'none' })
@@ -62,24 +73,23 @@ function move(event, ins) {
 }
 
 function end(event, ins) {
-  var s = ins.getState()
-  if (!s || !s.max) return false
+  if (!drag.active) return false
+  drag.active = false
   var sheet = sheetOf(ins)
-  if (!s.moved) {
-    if (sheet) sheet.setStyle({ transform: 'translateY(' + s.base + 'px)', transition: '' })
+  if (!drag.moved) {
+    // 只是点了一下：位置还原，点击交给 bindtap 的 toggleSheet
+    if (sheet) sheet.setStyle({ transform: 'translateY(' + drag.base + 'px)', transition: '' })
     return false
   }
   var V = 0.35
   var open
-  if (s.v > V) open = false
-  else if (s.v < -V) open = true
-  else open = s.cur < s.max / 2
+  if (drag.v > V) open = false
+  else if (drag.v < -V) open = true
+  else open = drag.cur < drag.max / 2
   if (sheet) {
-    sheet.setStyle({ transform: 'translateY(' + (open === true ? 0 : s.max) + 'px)', transition: '' })
+    sheet.setStyle({ transform: 'translateY(' + (open === true ? 0 : drag.max) + 'px)', transition: '' })
   }
   ins.callMethod('onSheetSettle', open)
-  s.moved = false
-  ins.setState(s)
   return false
 }
 

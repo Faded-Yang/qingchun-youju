@@ -72,6 +72,12 @@
   - `new Date()` 的后果尤其坑：**整页白屏**，而 console 里只有两行 boot 日志，没有任何错误提示。
 - **不要把「WXS 划不动」当成 WXS 不支持**（我误判过两次，浪费了一个多小时）：
   两次真实原因都是 WXS **根本没编译过**（`Number()` / `new Date()`），而 `compile` 又骗了我。
+- **页面级 `ownerInstance` 没有 `setState` / `getState`**（它们是**组件实例**的 API）：
+  在页面级 WXS 里调用会**抛错并静默中断整个处理器**，外面看不到任何报错，
+  表现就是「手指划了没有任何反应，像滑动被禁用」。**拖拽状态必须用 WXS 模块级变量保存**
+  （同一页面的 WXS 模块是单例，跨事件可保持）。
+  定位手法：在 handler 里逐步 `ins.callMethod('onDebug', 'A'/'B'/'C')`，
+  看逻辑层最后收到哪个字母，就知道断在第几行。
 ### 云函数部署
 
 - **`cli cloud functions deploy`（完整部署）在 Windows 上把子目录文件传成「带反斜杠的文件名」**：
@@ -213,9 +219,12 @@
      证明 WXS 已加载 + WXS↔逻辑层通路可用；
   2. `automation_element_action --action tap --selector '.nb-sheet'` → 页面读到 `wxsEvent:"tap"`：
      证明 **WXS 事件绑定真的会触发**（不只是模块能加载）。
-- **但 `automation_element_action --action touchstart/touchmove` 注入进不了 WXS 处理器**
-  （返回 success，但 WXS 里收不到；tap 可以）。所以**触摸类手势只能真机验证**，
-  不要因为它「没反应」就判定 WXS 不可用。
+- **验证 WXS 触摸的正解是 `--action longpress`**：longpress 会生成**真实触摸序列**
+  （touchstart → hold → touchend），能触发 WXS 的 `bindtouchstart` 与 `bindtouchend`，
+  从而验证「绑定是否触发 / handler 是否跑完 / selectComponent 是否拿到节点」。
+  `--action tap` 只能证明 WXS 事件绑定存在，**不会**走 touchstart。
+- **`--action touchstart/touchmove` 注入进不了 WXS**（返回 success 但 handler 收不到），
+  所以**连续滑动的手感仍需真机验证**；但 handler 内部逻辑可以用 longpress 逐段验证。
 - **手势性能的正确姿势**：`touchmove` 里用 `ownerInstance.selectComponent('.x').setStyle({transform})`
   直接改样式，**全程零 setData**；只在松手时 `callMethod` 回逻辑层一次。
   同时 `touchmove` 里 `return false`（= stopPropagation + preventDefault），否则页面/列表会跟着滚。
