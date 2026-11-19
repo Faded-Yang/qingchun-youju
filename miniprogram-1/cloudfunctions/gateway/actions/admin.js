@@ -27,6 +27,44 @@ async function countOf(coll, where) {
   return q.count().then((r) => r.total || 0).catch(() => 0)
 }
 
+function isCloudId(v) {
+  return typeof v === 'string' && v.indexOf('cloud://') === 0
+}
+
+// 把列表里 cloud:// 的图片字段批量换成临时链接。
+//
+// 为什么必须服务端做：云存储权限是「仅创建者可读写」，管理员不是创建者，
+// 客户端 wx.cloud.getTempFileURL 会 STORAGE_EXCEED_AUTHORITY，头像/证件照都显示不出来
+// （图片组件取不到就空白，previewImage 取不到就一直转圈）。
+// 云函数跑在管理员权限下不受存储规则限制；一页最多 20 条，一次批量换即可。
+async function withTempUrls(list, fields) {
+  const need = []
+  ;(list || []).forEach(function (row) {
+    if (!row) return
+    fields.forEach(function (f) {
+      if (isCloudId(row[f])) need.push(row[f])
+    })
+  })
+  if (!need.length) return list
+  let map = {}
+  try {
+    const r = await cloud.getTempFileURL({ fileList: need.slice(0, 50) })
+    ;((r && r.fileList) || []).forEach(function (f) {
+      if (f && f.fileID && f.tempFileURL) map[f.fileID] = f.tempFileURL
+    })
+  } catch (e) {
+    return list
+  }
+  return list.map(function (row) {
+    if (!row) return row
+    const o = Object.assign({}, row)
+    fields.forEach(function (f) {
+      if (isCloudId(o[f]) && map[o[f]]) o[f] = map[o[f]]
+    })
+    return o
+  })
+}
+
 // 审核场景需要看到学号等敏感信息，所以这里不脱敏；只有管理员能调到这些 action
 function pickUser(u) {
   return {
@@ -139,7 +177,7 @@ module.exports = {
     } catch (e) {
       snap = await db.collection(COLL_USERS).where(where).skip(page * PAGE_SIZE).limit(PAGE_SIZE).get()
     }
-    const list = (snap.data || []).map(pickUser)
+    const list = await withTempUrls((snap.data || []).map(pickUser), ['avatar'])
 
     const [pending, verified, rejected] = await Promise.all([
       countOf(COLL_USERS, { verifyStatus: 'pending' }),
@@ -271,7 +309,17 @@ module.exports = {
     } catch (e) {
       snap = await db.collection(COLL_ACTS).where(where).skip(page * PAGE_SIZE).limit(PAGE_SIZE).get()
     }
-    return { list: (snap.data || []).map(pickAct), page, hasMore: (snap.data || []).length >= PAGE_SIZE }
+    const list = (snap.data || []).map(pickAct)
+    // 组局卡片上也有发布者头像，同一个存储权限问题，一并换临时链接
+    const owners = await withTempUrls(
+      list.map(function (a) { return { avatar: (a.owner && a.owner.avatar) || '' } }),
+      ['avatar']
+    )
+    list.forEach(function (a, i) {
+      const o = owners[i]
+      if (o && o.avatar && a.owner) a.owner.avatar = o.avatar
+    })
+    return { list, page, hasMore: (snap.data || []).length >= PAGE_SIZE }
   },
 
   // 管理员下架组局（会通知发起人和全部参与者）
