@@ -170,3 +170,86 @@
 .ad-bottom-space {
   height: calc(var(--s-32) + var(--safe-b, 0px));
 }
+/* =============================================================
+   认证资料弹层
+   -------------------------------------------------------------
+   场景：管理员点一行认证申请。必须先看清姓名/学校/学号/时间，
+   再决定通过还是驳回；证件照是弹层里单独的按钮（原来点行就直接弹图）。
+   ============================================================= */
+.ad-sheet-mask {
+  position: fixed;
+  left: 0; right: 0; top: 0; bottom: 0;
+  background: var(--c-scrim);
+  z-index: 200;
+}
+.ad-sheet {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 201;
+  max-height: 78vh;
+  overflow-y: auto;
+  padding: var(--s-16) var(--s-20) calc(var(--s-20) + var(--safe-b, 0px));
+  box-sizing: border-box;
+  background: var(--c-bg-elevated);
+  border-radius: var(--r-l) var(--r-l) 0 0;
+  box-shadow: var(--e-3);
+}
+.ad-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--s-12);
+}
+.ad-sheet-title {
+  font-size: var(--t-title-3-size);
+  line-height: var(--t-title-3-lh);
+  font-weight: var(--fw-600);
+  color: var(--c-label);
+}
+.ad-sheet-x {
+  width: 64rpx;
+  height: 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-label-3);
+}
+
+/* 键值行：左标签定宽、右值可换行（学号/邮箱可能偏长） */
+.ad-kv {
+  display: flex;
+  align-items: flex-start;
+  padding: var(--s-8) 0;
+  border-bottom: var(--r-hairline) solid var(--c-separator);
+}
+.ad-k {
+  flex: none;
+  width: 160rpx;
+  font-size: var(--t-subhead-sm-size);
+  line-height: var(--t-subhead-lh);
+  color: var(--c-label-2);
+}
+.ad-v {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--t-subhead-sm-size);
+  line-height: var(--t-subhead-lh);
+  color: var(--c-label);
+  word-break: break-all;
+}
+
+.ad-photo-btn {
+  width: 100%;
+  margin-top: var(--s-16);
+  box-sizing: border-box;
+}
+.ad-sheet-acts {
+  display: flex;
+  gap: var(--s-12);
+  margin-top: var(--s-16);
+}
+.ad-sheet-btn {
+  flex: 1;
+  min-width: 0;
+}
+

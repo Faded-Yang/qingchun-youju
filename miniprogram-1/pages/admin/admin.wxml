@@ -112,16 +112,18 @@
           <view class="list-group ad-list">
             <!-- 一个申请 = 数据行 + 可选「驳回原因」+ 可选操作行；换行由外层 .ad-item 画 -->
             <view class="ad-item {{index === vList.length - 1 ? 'ad-item-last' : ''}}" wx:for="{{vList}}" wx:key="openid">
+              <!-- 点行 = 看这人的完整资料（姓名/学校/学号/邮箱/时间）。
+                   原来这里是直接 wx.previewImage 弹证件照，管理员还没看到学号就被图片盖住了。 -->
               <list-item
                 variant="text"
                 title="{{item.name || item.nick}}"
                 sub="{{item.subText}}"
                 tagText="{{item.statusText}}"
                 tagTone="{{item.statusTone}}"
-                arrow="{{item.hasPhoto}}"
+                arrow="{{true}}"
                 last="{{true}}"
-                data-src="{{item.verifyPhoto}}"
-                bind:tap="previewPhoto"
+                data-idx="{{index}}"
+                bind:tap="openVDetail"
               ></list-item>
 
               <view wx:if="{{item.rejectReason}}" class="ad-note t-caption-1">驳回原因：{{item.rejectReason}}</view>
@@ -263,4 +265,34 @@
       <view class="ad-bottom-space"></view>
     </scroll-view>
   </block>
+
+  <!-- ============ 认证资料弹层 ============
+      管理员要先看清「谁、哪个学校、学号多少、什么时候提的」再决定；
+      证件照单独一个按钮点开（原来点行就直接 previewImage，资料全被图片盖住）。 -->
+  <view wx:if="{{vDetail}}" class="ad-sheet-mask" bindtap="closeVDetail" catchtouchmove="noop"></view>
+  <view wx:if="{{vDetail}}" class="ad-sheet">
+    <view class="ad-sheet-head">
+      <text class="ad-sheet-title">认证资料</text>
+      <view class="ad-sheet-x" hover-class="press" hover-start-time="0" bindtap="closeVDetail">
+        <view class="i i-x"></view>
+      </view>
+    </view>
+
+    <view class="ad-kv"><text class="ad-k">姓名</text><text class="ad-v">{{vDetail.name || vDetail.nick || '未填'}}</text></view>
+    <view class="ad-kv"><text class="ad-k">学校</text><text class="ad-v">{{vDetail.school || '未填'}}</text></view>
+    <view class="ad-kv" wx:if="{{vDetail.major}}"><text class="ad-k">专业</text><text class="ad-v">{{vDetail.major}}</text></view>
+    <view class="ad-kv"><text class="ad-k">学号</text><text class="ad-v">{{vDetail.studentNo || '未填'}}</text></view>
+    <view class="ad-kv" wx:if="{{vDetail.eduMail}}"><text class="ad-k">学校邮箱</text><text class="ad-v">{{vDetail.eduMail}}</text></view>
+    <view class="ad-kv"><text class="ad-k">认证方式</text><text class="ad-v">{{vDetail.wayText}}</text></view>
+    <view class="ad-kv"><text class="ad-k">提交时间</text><text class="ad-v">{{vDetail.timeText || '—'}}</text></view>
+    <view class="ad-kv" wx:if="{{vDetail.rejectReason}}"><text class="ad-k">驳回原因</text><text class="ad-v">{{vDetail.rejectReason}}</text></view>
+
+    <view wx:if="{{vDetail.verifyPhoto}}" class="btn btn-plain ad-photo-btn" hover-class="press" hover-start-time="0" bindtap="previewVPhoto">查看证件照</view>
+
+    <view wx:if="{{vStatus === 'pending'}}" class="ad-sheet-acts">
+      <view class="btn btn-danger-ghost ad-sheet-btn" hover-class="press" hover-start-time="0" bindtap="detailReject">驳回</view>
+      <view class="btn btn-filled ad-sheet-btn" hover-class="press" hover-start-time="0" bindtap="detailApprove">通过</view>
+    </view>
+    <view wx:else class="btn btn-plain ad-photo-btn" hover-class="press" hover-start-time="0" bindtap="closeVDetail">关闭</view>
+  </view>
 </view>

@@ -109,17 +109,32 @@ Page({
   },
 
   // list-item 的事件只带 index（行序号），页面自己查列表
+  //
+  // 真机反馈：「点不开，看不了完整通知内容」—— 原来只有带 actId 的报名类消息
+  // 才能跳转，认证通过/驳回这类消息点了只去掉未读点，正文又是单行截断的。
+  // 现在统一先弹完整正文；带 actId 的再给一个「查看组局」的确认按钮。
   onTap(e) {
     const i = e.detail && e.detail.index
     const m = this.data.list[i]
     if (!m) return
+
     if (!m.read) {
       const list = this.data.list.map((x) => (x._id === m._id ? Object.assign({}, x, { read: true }) : x))
       this.setData({ list })
       this.syncUnread(this.data.unread - 1)
     }
-    if (m.actId) {
-      wx.navigateTo({ url: '/pages/detail/detail?id=' + m.actId })
-    }
+
+    const hasAct = !!m.actId
+    wx.showModal({
+      title: m.title || '通知',
+      content: m.content || '（无正文）',
+      showCancel: hasAct,
+      confirmText: hasAct ? '查看组局' : '知道了',
+      success: (res) => {
+        if (hasAct && res.confirm) {
+          wx.navigateTo({ url: '/pages/detail/detail?id=' + m.actId })
+        }
+      }
+    })
   }
 })

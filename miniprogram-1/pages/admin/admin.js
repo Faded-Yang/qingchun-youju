@@ -76,6 +76,8 @@ Page({
     vStatus: 'pending',
     vCounts: { pending: 0, verified: 0, rejected: 0 },
     vList: [],
+    // 认证资料弹层当前选中项；null = 不显示
+    vDetail: null,
     vPage: 0,
     vHasMore: false,
 
@@ -153,7 +155,8 @@ Page({
   onTab(e) {
     const tab = Number(e.currentTarget.dataset.tab)
     if (tab === this.data.tab) return
-    this.setData({ tab })
+    // 切页签顺手关掉资料弹层，否则遮罩会留在新页签上
+    this.setData({ tab, vDetail: null })
     this.loadTab(tab)
   },
 
@@ -245,7 +248,9 @@ Page({
       subText: [timeText, idLine, u.school, u.major, wayText].filter(Boolean).join(' · '),
       statusText: meta.text,
       statusTone: meta.tone,
-      hasPhoto: !!u.verifyPhoto
+      hasPhoto: !!u.verifyPhoto,
+      // 弹层里显示用的字段别名
+      wayText: wayText
     })
   },
 
@@ -253,17 +258,46 @@ Page({
   onVStatus(e) {
     const key = e.detail.key
     if (!key || key === this.data.vStatus) return
-    this.setData({ vStatus: key, vList: [], vPage: 0 })
+    this.setData({ vStatus: key, vList: [], vPage: 0, vDetail: null })
     this.loadVerifications(0, false)
   },
 
-  previewPhoto(e) {
-    const detail = (e && e.detail && e.detail.dataset) || {}
-    const current = (e && e.currentTarget && e.currentTarget.dataset) || {}
-    const src = current.src || detail.src
-    if (!src) return
-    wx.previewImage({ urls: [src] })
+  // 点一行 = 打开资料弹层（原来这里是直接 wx.previewImage，
+  // 结果管理员还没看到学号就被证件照盖住了 —— 真机反馈的原话）
+  openVDetail(e) {
+    const cur = (e && e.currentTarget && e.currentTarget.dataset) || {}
+    const det = (e && e.detail && e.detail.dataset) || {}
+    const idx = Number(cur.idx != null ? cur.idx : det.idx)
+    const item = this.data.vList[idx]
+    if (!item) return
+    this.setData({ vDetail: item })
   },
+
+  closeVDetail() {
+    this.setData({ vDetail: null })
+  },
+
+  // 证件照单独点开（和资料分开，看资料时不会被图片挡住）
+  previewVPhoto() {
+    const d = this.data.vDetail
+    if (!d || !d.verifyPhoto) return
+    wx.previewImage({ urls: [d.verifyPhoto] })
+  },
+
+  detailApprove() { this._detailReview('approve') },
+  detailReject() { this._detailReview('reject') },
+
+  _detailReview(kind) {
+    const d = this.data.vDetail
+    if (!d) return
+    this.setData({ vDetail: null })
+    // 复用列表行那套：approve/reject 只依赖 currentTarget.dataset
+    const fake = { currentTarget: { dataset: { openid: d.openid, nick: d.name || d.nick } } }
+    if (kind === 'approve') this.approve(fake)
+    else this.reject(fake)
+  },
+
+  noop() {},
 
   approve(e) {
     const openid = e.currentTarget.dataset.openid
