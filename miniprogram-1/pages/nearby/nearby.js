@@ -46,7 +46,6 @@ Page({
     // 用像素而不是 class 切换，是为了让手指拖动时能跟手；松手再吸附到两端。
     sheetOffset: 0,
     sheetMax: 254,
-    dragging: false,
     mapMoved: false,
     loading: true,
     hint: '',            // 空状态/错误提示
@@ -380,49 +379,23 @@ Page({
 
   // 点击头部切换（保留原来的点击操作）
   toggleSheet() {
-    // 刚拖动过就不要把这次 touchend 当成点击，否则拖完会立刻被弹回去
-    if (this._dragMoved) { this._dragMoved = false; return }
     this.setSheet(!this.data.sheetOpen)
   },
 
   setSheet(open) {
     this.setData({
       sheetOpen: open,
-      sheetOffset: open ? 0 : this.data.sheetMax,
-      dragging: false
+      sheetOffset: open ? 0 : this.data.sheetMax
     })
     // 可视区域变了，重新把标记框到抽屉上方
     setTimeout(() => this.fitPoints(), 60)
   },
 
-  // ---------- 抽屉拖动：跟手 + 松手吸附 ----------
-  onSheetTouchStart(e) {
-    const t = (e.touches && e.touches[0]) || {}
-    this._dragStartY = Number(t.clientY) || 0
-    this._dragStartOffset = this.data.sheetOffset
-    this._dragMoved = false
-    this.setData({ dragging: true })
-  },
-
-  onSheetTouchMove(e) {
-    if (!this.data.dragging) return
-    const t = (e.touches && e.touches[0]) || {}
-    const y = Number(t.clientY) || 0
-    const dy = y - this._dragStartY          // 手指往下为正
-    if (Math.abs(dy) > 4) this._dragMoved = true
-    const max = this.data.sheetMax
-    const next = Math.max(0, Math.min(max, this._dragStartOffset + dy))
-    if (next !== this.data.sheetOffset) this.setData({ sheetOffset: next })
-  },
-
-  onSheetTouchEnd() {
-    if (!this.data.dragging) return
-    const max = this.data.sheetMax
-    // 超过一半就吸附到另一端，否则回原位
-    const open = this.data.sheetOffset < max / 2
-    this.setSheet(open)
-    // 拖动手势可能顺带触发一次 tap，标记一下让 toggleSheet 忽略它
-    setTimeout(() => { this._dragMoved = false }, 300)
+  // WXS 手势结束回调（视图层已经改好 transform，这里只落数据 + 重算标记位置）。
+  // 拖动过程**不经过逻辑层**，所以只有这一处 setData，跟手的关键就在这。
+  onSheetSettle(open) {
+    this.setData({ sheetOpen: !!open, sheetOffset: open ? 0 : this.data.sheetMax })
+    setTimeout(() => this.fitPoints(), 60)
   },
 
   relocate() {

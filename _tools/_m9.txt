@@ -1,0 +1,13 @@
+perf(nearby): 抽屉拖动改用 WXS，跟手（去掉每帧 setData）
+
+用户反馈「滑动非常不跟手」。根因：上一版在页面 bindtouchmove 里
+setData({sheetOffset})，每一帧都跨逻辑层↔渲染层通信并触发重渲染。
+微信官方文档（界面渲染 / WXS 响应事件）明确说这会让交互卡顿。
+
+改法：
+- 新增 pages/nearby/gesture.wxs，在视图层直接 setStyle 改 transform（零 setData）
+- 手势只绑在抽屉头部（收起时唯一的抓手），避免和列表滚动抢手势
+- 每次手势结束才 callMethod 回逻辑层一次（onSheetSettle），落数据 + 重算标记位置
+- 未超过 4px 位移视为点击，交给 bindtap 的 toggleSheet
+
+验证：check-all 5 项全绿；MCP 编译 0 错 0 警（WXS 语法已过）。
