@@ -388,8 +388,9 @@ Page({
   // ---------- 抽屉拖动 ----------
   // 教训（真机反馈过两次）：
   //   ① 绑在整块抽屉上 → 和列表滚动抢手势，表现为「划不动」；
-  //   ② 每次 touchmove 都 setData 且不节流 → 跨层通信太密，表现为「不跟手」。
-  // 所以：只绑头部 + catchtouchmove 吃掉滚动 + 按帧限流（≤60 次/秒）。
+  //   ② 拖动途中还要先 setData 一次 dragging → 手势第一帧就慢半拍。
+  // 所以：只绑头部 + catchtouchmove 吃掉滚动 + **拖动中不再做任何额外 setData**，
+  //       每帧只更新 dragOffset 一个数值（payload 最小化）。
   onHeadTouchStart(e) {
     const t = (e.touches && e.touches[0]) || {}
     this._drag = {
@@ -397,9 +398,13 @@ Page({
       base: this.data.sheetOpen ? 0 : this.data.sheetMax,
       max: this.data.sheetMax,
       latest: this.data.sheetOffset,
-      lastAt: 0,
-      moved: false
+      moved: false,
+      // 速度采样：原生手感来自「甩一下就往那个方向吸附」，而不是死卡 50%
+      lastY: Number(t.clientY) || 0,
+      lastAt: Date.now(),
+      v: 0
     }
+    // 一次 setData 同时开拖动标志与起点，避免两次渲染
     this.setData({ dragging: true, dragOffset: this.data.sheetOffset })
   },
 
@@ -413,10 +418,17 @@ Page({
     if (next > d.max) next = d.max
     if (Math.abs(y - d.startY) > 4) d.moved = true
     d.latest = next
-    // 限流：一帧最多更新一次（16ms），避免 setData 把渲染队列塞满
+    // 指数平滑的瞬时速度（px/ms，向下为正）
     const now = Date.now()
-    if (now - d.lastAt < 16) return
-    d.lastAt = now
+    const dt = now - d.lastAt
+    if (dt > 0) {
+      const v = (y - d.lastY) / dt
+      d.v = d.v * 0.6 + v * 0.4
+      d.lastY = y
+      d.lastAt = now
+    }
+    // 不做时间限流：限流会让画面落后于手指（表现为「呆滞」）。
+    // setData 由框架合并到下一帧，payload 只有一个 number，已经是最小成本。
     this.setData({ dragOffset: next })
   },
 
@@ -429,7 +441,13 @@ Page({
       this.setData({ dragging: false, dragOffset: this.data.sheetOffset })
       return
     }
-    this.setSheet(d.latest < d.max / 2)
+    // 甩动判定：速度够大就按方向吸附；否则看是否过半
+    const V_TRIGGER = 0.35 // px/ms ≈ 350px/s
+    let open
+    if (d.v > V_TRIGGER) open = false      // 往下甩 → 收起
+    else if (d.v < -V_TRIGGER) open = true // 往上甩 → 展开
+    else open = d.latest < d.max / 2
+    this.setSheet(open)
   },
 
   setSheet(open) {
