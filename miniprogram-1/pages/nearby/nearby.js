@@ -46,6 +46,7 @@ Page({
     // 用像素而不是 class 切换，是为了让手指拖动时能跟手；松手再吸附到两端。
     sheetOffset: 0,
     sheetMax: 254,
+
     // 拖动中的临时位移（和 sheetOffset 分开，松手才落正式值）
     dragging: false,
     dragOffset: 0,
@@ -380,9 +381,19 @@ Page({
     this.loadList()
   },
 
-  // 点击头部切换（保留原来的点击操作）
+  // 点击头部切换（保留点击操作）
   toggleSheet() {
     this.setSheet(!this.data.sheetOpen)
+  },
+
+  // WXS 手势松手后的回调：视图层已经改好位置，这里只落数据 + 重算地图可视范围。
+  // 整个拖拽过程逻辑层不参与，所以跟手。
+  onSheetSettle(open) {
+    this.setData({
+      sheetOpen: !!open,
+      sheetOffset: open ? 0 : this.data.sheetMax
+    })
+    setTimeout(() => this.fitPoints(), 60)
   },
 
   // ---------- 抽屉拖动 ----------

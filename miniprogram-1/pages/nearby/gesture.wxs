@@ -1,0 +1,86 @@
+// =============================================================
+// 抽屉拖动手势（WXS：在视图层处理，不经过 setData）
+// -------------------------------------------------------------
+// 官方文档（界面渲染 / WXS 响应事件）原文：
+//   一次 touchmove 需要 2 次逻辑层与渲染层通信 + 一次渲染，耗时较大；
+//   而 WXS 事件在 Webview 里响应，可用 ownerInstance 直接 setStyle。
+//   并且「如果触发事件的组件是在页面内的，ownerInstance 表示的是页面实例」。
+//
+// WXS 限制（都是实测踩到的）：
+//   - ES5 子集：不能用 const/let/箭头函数/模板字符串
+//   - 不能调用 Number() / parseInt() / Math.*
+//   - 不能 new Date()，要时间戳用内置的 getDate() —— 写 new Date() 会报
+//     「Unexpected token Date」，而且**整个页面白屏**，很难一眼看出是 WXS 的锅
+// =============================================================
+
+function sheetOf(ins) {
+  return ins.selectComponent('.nb-sheet')
+}
+
+function start(event, ins) {
+  var t = event.touches[0]
+  var ds = event.currentTarget.dataset || {}
+  var max = ds.max * 1
+  if (max !== max) max = 0
+  var open = ds.open === true || ds.open === 'true'
+  ins.setState({
+    startY: t.clientY,
+    base: open === true ? 0 : max,
+    max: max,
+    cur: open === true ? 0 : max,
+    moved: false,
+    lastY: t.clientY,
+    lastAt: getDate().getTime(),
+    v: 0
+  })
+}
+
+function move(event, ins) {
+  var s = ins.getState()
+  if (!s || !s.max) return false
+  var t = event.touches[0]
+  var dy = t.clientY - s.startY
+  if (dy > 4 || dy < -4) s.moved = true
+  var cur = s.base + dy
+  if (cur < 0) cur = 0
+  if (cur > s.max) cur = s.max
+  s.cur = cur
+  var now = getDate().getTime()
+  var dt = now - s.lastAt
+  if (dt > 0) {
+    var v = (t.clientY - s.lastY) / dt
+    s.v = s.v * 0.6 + v * 0.4
+    s.lastY = t.clientY
+    s.lastAt = now
+  }
+  ins.setState(s)
+  var sheet = sheetOf(ins)
+  if (sheet) {
+    sheet.setStyle({ transform: 'translateY(' + cur + 'px)', transition: 'none' })
+  }
+  return false
+}
+
+function end(event, ins) {
+  var s = ins.getState()
+  if (!s || !s.max) return false
+  var sheet = sheetOf(ins)
+  if (!s.moved) {
+    if (sheet) sheet.setStyle({ transform: 'translateY(' + s.base + 'px)', transition: '' })
+    return false
+  }
+  var V = 0.35
+  var open
+  if (s.v > V) open = false
+  else if (s.v < -V) open = true
+  else open = s.cur < s.max / 2
+  if (sheet) {
+    sheet.setStyle({ transform: 'translateY(' + (open === true ? 0 : s.max) + 'px)', transition: '' })
+  }
+  ins.callMethod('onSheetSettle', open)
+  s.moved = false
+  ins.setState(s)
+  return false
+}
+
+module.exports = { start: start, move: move, end: end }
