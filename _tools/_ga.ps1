@@ -1,1 +1,0 @@
-& wechatide -c DSH automation_game_action -h 2>&1 | Out-String

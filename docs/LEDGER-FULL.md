@@ -60,6 +60,18 @@
   （cmd 重解析双引号 → `Expected property name or '}' in JSON`）。不能用它造页面状态。
 - **`simulator_open_page --query 'a=1&b=2'` 的 `&` 被 cmd 吃掉**，只剩第一个参数；`^&` 也无效。
 
+### WXS（坑很深，先读这条再动 WXS）
+
+- **`wechat_build(compile)` 不校验 WXS**：WXS 语法错误它照样报 `compiled:true`。
+  只有 `cli upload` 或**模拟器自己的编译**才暴露。所以「compile 成功」**不能**证明 WXS 可跑。
+  验证 WXS 的正确顺序：`cli upload`（看有没有 `wxml 编译错误`）→ 看模拟器截图（是否白屏）。
+- **WXS 只支持 ES5 子集，且全局函数很有限**（都是实测踩到的，报错都是 `Unexpected token`）：
+  - 不能调用 `Number()` / `parseInt()` / `Math.*` → 用 `ds.x * 1` 之类四则运算代替
+  - **不能 `new Date()`** → 用内置的 `getDate()`（`getDate().getTime()`）
+  - 不能 `const`/`let`/箭头函数/模板字符串/解构
+  - `new Date()` 的后果尤其坑：**整页白屏**，而 console 里只有两行 boot 日志，没有任何错误提示。
+- **不要把「WXS 划不动」当成 WXS 不支持**（我误判过两次，浪费了一个多小时）：
+  两次真实原因都是 WXS **根本没编译过**（`Number()` / `new Date()`），而 `compile` 又骗了我。
 ### 云函数部署
 
 - **`cli cloud functions deploy`（完整部署）在 Windows 上把子目录文件传成「带反斜杠的文件名」**：
@@ -190,6 +202,25 @@
 - **统一响应信封**：成功 `{ok:true,data}`，失败 `{ok:false,code,msg,hint?}`。前端只认这一种。
 
 ---
+
+
+### WXS 响应事件（2026-11-20，跟手拖动已落地）
+
+- **页面级 WXS 事件是官方支持的**：官方文档原文「如果触发事件的组件是在页面内的，
+  `ownerInstance` 表示的是页面实例」。所以 `pages/xxx/gesture.wxs` 直接绑在 `view` 上即可。
+- **实测证据链**（`pages/nearby`）：
+  1. `change:prop="{{g.ping}}"` 观察器 → `callMethod` 回逻辑层，读到 `wxsAlive:true`：
+     证明 WXS 已加载 + WXS↔逻辑层通路可用；
+  2. `automation_element_action --action tap --selector '.nb-sheet'` → 页面读到 `wxsEvent:"tap"`：
+     证明 **WXS 事件绑定真的会触发**（不只是模块能加载）。
+- **但 `automation_element_action --action touchstart/touchmove` 注入进不了 WXS 处理器**
+  （返回 success，但 WXS 里收不到；tap 可以）。所以**触摸类手势只能真机验证**，
+  不要因为它「没反应」就判定 WXS 不可用。
+- **手势性能的正确姿势**：`touchmove` 里用 `ownerInstance.selectComponent('.x').setStyle({transform})`
+  直接改样式，**全程零 setData**；只在松手时 `callMethod` 回逻辑层一次。
+  同时 `touchmove` 里 `return false`（= stopPropagation + preventDefault），否则页面/列表会跟着滚。
+- 官方原文（界面渲染 / WXS 响应事件）：一次 touchmove 要 2 次逻辑层↔渲染层通信 + 一次渲染，
+  所以用 setData 驱动位移**必然**落后手指，这是架构决定的，调参救不了。
 
 ## 四、当前操作状态（2026-10-19）
 

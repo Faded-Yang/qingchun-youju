@@ -1,2 +1,0 @@
-$p = 'C:\Users\95959\WeChatProjects\miniprogram-1'
-& wechatide -c DSH automation_game_action --project $p --action swipe --start-x 200 --start-y 430 --end-x 200 --end-y 540 --duration 400 --coordinate-space image --image-width 401 --image-height 863 2>&1 | Out-String

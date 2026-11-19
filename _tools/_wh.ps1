@@ -1,1 +1,0 @@
-& wechatide -h 2>&1 | Out-String
