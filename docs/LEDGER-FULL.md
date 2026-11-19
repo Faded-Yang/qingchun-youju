@@ -72,6 +72,10 @@
   - `new Date()` 的后果尤其坑：**整页白屏**，而 console 里只有两行 boot 日志，没有任何错误提示。
 - **不要把「WXS 划不动」当成 WXS 不支持**（我误判过两次，浪费了一个多小时）：
   两次真实原因都是 WXS **根本没编译过**（`Number()` / `new Date()`），而 `compile` 又骗了我。
+- **`bindtap` 会和拖拽手势抢事件**：同一个节点上既绑 `bindtap` 又绑 touch 手势时，
+  拖完 / 长按后 `tap` 仍可能触发，把抽屉 toggle 到另一端；真机表现就是
+  **「一上滑就瞬间弹到顶」**。正解：**点击判定放进 WXS 的 touchend**
+  （位移 < 2px 且时长 < 260ms 才算点击），WXML 不再绑 `bindtap`。
 - **页面级 `ownerInstance` 没有 `setState` / `getState`**（它们是**组件实例**的 API）：
   在页面级 WXS 里调用会**抛错并静默中断整个处理器**，外面看不到任何报错，
   表现就是「手指划了没有任何反应，像滑动被禁用」。**拖拽状态必须用 WXS 模块级变量保存**
@@ -230,6 +234,11 @@
   同时 `touchmove` 里 `return false`（= stopPropagation + preventDefault），否则页面/列表会跟着滚。
 - 官方原文（界面渲染 / WXS 响应事件）：一次 touchmove 要 2 次逻辑层↔渲染层通信 + 一次渲染，
   所以用 setData 驱动位移**必然**落后手指，这是架构决定的，调参救不了。
+- **甩动惯性（fling）在 WXS 里的做法**（已用于抽屉）：touchend 时若 |v| > 0.3px/ms，
+  用 `ins.setTimeout(step, 16)` 每帧推进 `pos += v * 16; v *= 0.9`，
+  撞到 0 / max 或 |v| < 0.02 后吸附到最近端点，并用
+  `transition: transform 340ms cubic-bezier(0.22,0.61,0.36,1)` 收尾 —— 这才是「甩出去」的手感。
+  注意 `ins.setTimeout/clearTimeout` 在页面级要**先判存在**再用（和 setState 同源风险）。
 
 ## 四、当前操作状态（2026-10-19）
 

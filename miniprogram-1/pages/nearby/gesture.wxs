@@ -1,33 +1,52 @@
 // =============================================================
-// 抽屉拖动手势（WXS：在视图层处理，不经过 setData）
+// 抽屉拖动手势（WXS：视图层直接改样式，手势判定也全部在这里）
 // -------------------------------------------------------------
-// 为什么必须 WXS：官方文档写明一次 touchmove 要 2 次逻辑层↔渲染层通信 + 一次渲染，
-// 用 setData 驱动位移必然落后手指。WXS 在 View 层响应，可直接 setStyle。
-// 页面级 WXS 的 ownerInstance 就是页面实例（官方原文）。
+// 为什么全部搬进 WXS：
+//   1. 用 setData 驱动位移必然落后手指（官方文档：一次 touchmove 要 2 次跨层通信）
+//   2. **bindtap 会和拖拽抢事件**：拖完/长按后 tap 仍可能触发，把抽屉 toggle 到另一端，
+//      真机表现就是「一上滑就瞬间弹到顶」—— 所以点击判定也放在这里，WXML 不再绑 bindtap
+//   3. 惯性和吸附只有在这里做才能跟手（每帧 setStyle，不经逻辑层）
 //
-// WXS 限制（全是实测踩到的，报错都长成 Unexpected token）：
-//   - ES5 子集：不能 const/let/箭头函数/模板字符串/解构
-//   - 不能调用 Number() / parseInt() / Math.*  → 用 * 1、-、比较 代替
-//   - 不能 new Date() → 用内置 getDate()；写错会让整页白屏且 console 无报错
-//   - 页面级 ownerInstance **没有 setState/getState**（那是组件实例的 API，
-//     调用即抛错、整个处理器中断）→ 拖拽状态用本文件的模块级变量保存
+// WXS 限制（全是实测踩到的，报错都是 Unexpected token 或静默失败）：
+//   - ES5 子集：不能 const/let/箭头函数/模板字符串/解构，**不能嵌套声明 function**
+//   - 不能调用 Number() / parseInt() / Math.*  → 用 * 1、比较、手算代替
+//   - 不能 new Date() → 用 getDate()；写错会让整页白屏且 console 无报错
+//   - 页面级 ownerInstance **没有 setState/getState**（调用即抛错并静默中断整个处理器）
+//     → 状态一律用本文件的模块级变量
 // =============================================================
 
-// 模块级状态：WXS 模块在页面内是单例，跨事件保持
+// 拖拽状态（模块级，同一页面的 WXS 模块是单例）
 var drag = {
   active: false,
-  startY: 0,
+  ready: false,
+  pos: 0,        // 抽屉当前位移（px），WXS 自己维护，是唯一真相
   base: 0,
-  max: 0,
-  cur: 0,
-  v: 0,
+  startY: 0,
   lastY: 0,
   lastAt: 0,
+  startAt: 0,
+  v: 0,          // 平滑后的速度 px/ms
+  max: 0,
   moved: false
 }
 
+// 甩动惯性动画状态
+var anim = { ins: null, v: 0, pos: 0, steps: 0, timer: 0 }
+
 function sheetOf(ins) {
   return ins.selectComponent('.nb-sheet')
+}
+
+// animated=true 时用缓动曲线滑到目标（吸附/点击），否则跟手直接贴
+function paint(ins, y, animated) {
+  var s = sheetOf(ins)
+  if (!s) return
+  var tr = 'translateY(' + y + 'px)'
+  if (animated) {
+    s.setStyle({ transform: tr, transition: 'transform 340ms cubic-bezier(0.22, 0.61, 0.36, 1)' })
+  } else {
+    s.setStyle({ transform: tr, transition: 'none' })
+  }
 }
 
 function start(event, ins) {
@@ -35,15 +54,18 @@ function start(event, ins) {
   var ds = event.currentTarget.dataset || {}
   var max = ds.max * 1
   if (max !== max) max = 0
-  var open = ds.open === true || ds.open === 'true'
-  var base = open === true ? 0 : max
-  drag.active = true
-  drag.startY = t.clientY
-  drag.base = base
   drag.max = max
-  drag.cur = base
+  if (!drag.ready) { drag.pos = 0; drag.ready = true }
+  if (drag.pos > max) drag.pos = max
+  if (drag.pos < 0) drag.pos = 0
+  // 正在惯性滑行时按下 → 立刻停下，接着跟手（iOS 也是这样）
+  if (anim.timer && ins.clearTimeout) { ins.clearTimeout(anim.timer); anim.timer = 0 }
+  drag.active = true
+  drag.base = drag.pos
+  drag.startY = t.clientY
   drag.lastY = t.clientY
-  drag.lastAt = getDate().getTime()
+  drag.startAt = getDate().getTime()
+  drag.lastAt = drag.startAt
   drag.v = 0
   drag.moved = false
 }
@@ -56,7 +78,7 @@ function move(event, ins) {
   var cur = drag.base + dy
   if (cur < 0) cur = 0
   if (cur > drag.max) cur = drag.max
-  drag.cur = cur
+  drag.pos = cur
   var now = getDate().getTime()
   var dt = now - drag.lastAt
   if (dt > 0) {
@@ -65,31 +87,80 @@ function move(event, ins) {
     drag.lastY = t.clientY
     drag.lastAt = now
   }
-  var sheet = sheetOf(ins)
-  if (sheet) {
-    sheet.setStyle({ transform: 'translateY(' + cur + 'px)', transition: 'none' })
-  }
+  paint(ins, cur, false)
+  // false = stopPropagation + preventDefault，拖动时页面/列表不跟着滚
   return false
+}
+
+// 松手后收尾：按当前中点吸附，带缓动
+function settle(ins) {
+  var max = drag.max
+  var open = anim.pos < max / 2
+  var to = open === true ? 0 : max
+  drag.pos = to
+  paint(ins, to, true)
+  ins.callMethod('onSheetSettle', open)
+}
+
+// 惯性滑行：每帧按速度推进并衰减，撞到边界或速度耗尽后吸附
+function flingStep() {
+  var ins = anim.ins
+  if (!ins) return
+  anim.steps = anim.steps + 1
+  anim.pos = anim.pos + anim.v * 16
+  anim.v = anim.v * 0.9
+  if (anim.pos < 0) { anim.pos = 0; anim.v = 0 }
+  if (anim.pos > drag.max) { anim.pos = drag.max; anim.v = 0 }
+  drag.pos = anim.pos
+  paint(ins, anim.pos, false)
+  var stopped = anim.v < 0.02 && anim.v > -0.02
+  if (stopped || anim.steps > 30) {
+    anim.timer = 0
+    settle(ins)
+    return
+  }
+  anim.timer = ins.setTimeout(flingStep, 16)
 }
 
 function end(event, ins) {
   if (!drag.active) return false
   drag.active = false
-  var sheet = sheetOf(ins)
+  var now = getDate().getTime()
+  var max = drag.max
+
+  // 兜底：即使没收到 move 事件，只要位置真的变了就不算点击（避免误判成 tap 而瞬间切换）
+  var shifted = drag.pos - drag.base
+  if (shifted < 0) shifted = -shifted
+  if (shifted > 2) drag.moved = true
+
+  // 没移动=点击：自己判定切换，不再依赖 WXML 的 bindtap（否则会和拖拽抢事件）
   if (!drag.moved) {
-    // 只是点了一下：位置还原，点击交给 bindtap 的 toggleSheet
-    if (sheet) sheet.setStyle({ transform: 'translateY(' + drag.base + 'px)', transition: '' })
+    if (now - drag.startAt < 260) {
+      var to
+      if (drag.pos <= 1) to = max
+      else if (drag.pos >= max - 1) to = 0
+      else to = drag.pos < max / 2 ? 0 : max
+      drag.pos = to
+      paint(ins, to, true)
+      ins.callMethod('onSheetSettle', to === 0)
+    } else {
+      paint(ins, drag.pos, true)
+    }
     return false
   }
-  var V = 0.35
-  var open
-  if (drag.v > V) open = false
-  else if (drag.v < -V) open = true
-  else open = drag.cur < drag.max / 2
-  if (sheet) {
-    sheet.setStyle({ transform: 'translateY(' + (open === true ? 0 : drag.max) + 'px)', transition: '' })
+
+  // 有移动：速度够大就甩出去（继续滑行 + 衰减），否则按位置吸附
+  var V = 0.3
+  if ((drag.v > V || drag.v < -V) && ins.setTimeout) {
+    anim.ins = ins
+    anim.v = drag.v
+    anim.pos = drag.pos
+    anim.steps = 0
+    anim.timer = ins.setTimeout(flingStep, 16)
+  } else {
+    anim.pos = drag.pos
+    settle(ins)
   }
-  ins.callMethod('onSheetSettle', open)
   return false
 }
 

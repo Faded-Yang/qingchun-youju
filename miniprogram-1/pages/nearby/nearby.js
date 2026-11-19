@@ -381,17 +381,12 @@ Page({
     this.loadList()
   },
 
-  // 点击头部切换（保留点击操作）
-  toggleSheet() {
-    this.setSheet(!this.data.sheetOpen)
-  },
-
   // WXS 手势松手后的回调：视图层已经改好位置，这里只落数据 + 重算地图可视范围。
-  // 整个拖拽过程逻辑层不参与，所以跟手。
+  // 点击/拖拽/惯性全部在 pages/nearby/gesture.wxs 里处理（否则 tap 会和拖拽抢事件）。
   onSheetSettle(open) {
     this.setData({
-      sheetOpen: !!open,
-      sheetOffset: open ? 0 : this.data.sheetMax
+      sheetOpen: open === true,
+      sheetOffset: open === true ? 0 : this.data.sheetMax
     })
     setTimeout(() => this.fitPoints(), 60)
   },

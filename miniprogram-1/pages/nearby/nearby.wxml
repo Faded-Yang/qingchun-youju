@@ -56,18 +56,17 @@
              这里【故意不加 .sl / hover-class】：
              加状态层会在整条上叠一层 12% 的当前色，视觉上就是一大块深灰色，
              实机反馈很脏。判定区大、可点即可，不需要整条高亮。 -->
-        <!-- 拖动只绑在头部：收起时只有头部可见，它就是抓手；
-             绑在整块上会和下面的列表滚动抢手势。
-             手势走 WXS（视图层 setStyle），不经过 setData，这才是跟手的前提。 -->
+        <!-- 拖动只绑在头部（收起时唯一可见的抓手），手势整体走 WXS：
+             - 视图层 setStyle，拖动全程零 setData，这是跟手的前提；
+             - 点击判定也在 WXS 的 end 里做，**这里不能再绑 bindtap**：
+               否则拖完/长按后 tap 仍会触发，把抽屉 toggle 到另一端（真机表现为一碰就弹到顶）。 -->
         <view
           class="nb-head"
           data-max="{{sheetMax}}"
-          data-open="{{sheetOpen}}"
           bindtouchstart="{{g.start}}"
           bindtouchmove="{{g.move}}"
           bindtouchend="{{g.end}}"
           bindtouchcancel="{{g.end}}"
-          bindtap="toggleSheet"
         >
           <view class="nb-head-tx">
             <view class="nb-head-title">
