@@ -62,4 +62,21 @@
       extClass="fade"
     ></empty-state>
   </scroll-view>
+
+  <!-- 消息详情面板：可滚动，长正文也能看全（安卓上 wx.showModal 会截断） -->
+  <view wx:if="{{detail}}" class="msg-mask" bindtap="closeDetail" catchtouchmove="noop"></view>
+  <view wx:if="{{detail}}" class="msg-sheet">
+    <view class="msg-sheet-head">
+      <text class="msg-sheet-title">{{detail.title || '通知'}}</text>
+      <view class="msg-sheet-x" hover-class="press" hover-start-time="0" bindtap="closeDetail">
+        <view class="i i-x"></view>
+      </view>
+    </view>
+    <view class="msg-sheet-time">{{detail.timeText}}</view>
+    <scroll-view class="msg-sheet-body" scroll-y>
+      <text class="msg-sheet-text">{{detail.content || '（无正文）'}}</text>
+    </scroll-view>
+    <view wx:if="{{detail.actId}}" class="btn btn-filled msg-sheet-btn" hover-class="press" hover-start-time="0" bindtap="openAct">查看组局</view>
+    <view wx:else class="btn btn-plain msg-sheet-btn" hover-class="press" hover-start-time="0" bindtap="closeDetail">知道了</view>
+  </view>
 </view>

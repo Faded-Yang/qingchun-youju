@@ -109,3 +109,78 @@
   height: var(--s-8);
   width: 30%;
 }
+/* =============================================================
+   消息详情面板
+   -------------------------------------------------------------
+   为什么不用 wx.showModal：安卓上长正文会被截断、且不能滚动，
+   用户反馈「看不到完整通知内容」就是这么来的。
+   这里用可滚动的底部面板，正文多长都能读完。
+   ============================================================= */
+.msg-mask {
+  position: fixed;
+  left: 0; right: 0; top: 0; bottom: 0;
+  background: var(--c-scrim);
+  z-index: 200;
+}
+.msg-sheet {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 201;
+  max-height: 76vh;
+  display: flex;
+  flex-direction: column;
+  padding: var(--s-16) var(--s-20) calc(var(--s-20) + var(--safe-b, 0px));
+  box-sizing: border-box;
+  background: var(--c-bg-elevated);
+  border-radius: var(--r-l) var(--r-l) 0 0;
+  box-shadow: var(--e-3);
+}
+.msg-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-12);
+}
+.msg-sheet-title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--t-title-3-size);
+  line-height: var(--t-title-3-lh);
+  font-weight: var(--fw-600);
+  color: var(--c-label);
+}
+.msg-sheet-x {
+  flex: none;
+  width: 64rpx;
+  height: 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-label-3);
+}
+.msg-sheet-time {
+  margin-top: var(--s-4);
+  font-size: var(--t-caption-1-size);
+  line-height: var(--t-caption-1-lh);
+  color: var(--c-label-3);
+}
+/* 正文区：可滚动，占满剩余高度 */
+.msg-sheet-body {
+  flex: 1;
+  min-height: 0;
+  margin-top: var(--s-12);
+}
+.msg-sheet-text {
+  display: block;
+  font-size: var(--t-subhead-size);
+  line-height: var(--t-subhead-lh);
+  color: var(--c-label);
+  word-break: break-all;
+  white-space: pre-wrap;
+}
+.msg-sheet-btn {
+  flex: none;
+  margin-top: var(--s-16);
+  width: 100%;
+}
+

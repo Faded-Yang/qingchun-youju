@@ -37,6 +37,8 @@ Page({
     ready: false,
     unread: 0,
     navScrolled: false,
+    // 消息详情面板当前选中的那条；null = 不显示
+    detail: null,
     // 底部安全区：安卓上 env(safe-area-inset-bottom) 恒为 0，只认 JS 取到的值
     safeBottom: 0
   },
@@ -110,9 +112,10 @@ Page({
 
   // list-item 的事件只带 index（行序号），页面自己查列表
   //
-  // 真机反馈：「点不开，看不了完整通知内容」—— 原来只有带 actId 的报名类消息
-  // 才能跳转，认证通过/驳回这类消息点了只去掉未读点，正文又是单行截断的。
-  // 现在统一先弹完整正文；带 actId 的再给一个「查看组局」的确认按钮。
+  // 真机反馈：「点不开，看不了完整通知内容」。原因有两层：
+  //   ① 原来只有带 actId 的消息才 navigateTo，认证类消息点了等于没反应；
+  //   ② 改用 wx.showModal 之后仍然看不全 —— **安卓上 showModal 的长正文会被截断且不能滚动**。
+  // 所以改成页面内的可滚动详情面板，正文多长都能看，并且顺手清未读。
   onTap(e) {
     const i = e.detail && e.detail.index
     const m = this.data.list[i]
@@ -124,17 +127,20 @@ Page({
       this.syncUnread(this.data.unread - 1)
     }
 
-    const hasAct = !!m.actId
-    wx.showModal({
-      title: m.title || '通知',
-      content: m.content || '（无正文）',
-      showCancel: hasAct,
-      confirmText: hasAct ? '查看组局' : '知道了',
-      success: (res) => {
-        if (hasAct && res.confirm) {
-          wx.navigateTo({ url: '/pages/detail/detail?id=' + m.actId })
-        }
-      }
-    })
-  }
+    this.setData({ detail: m })
+  },
+
+  closeDetail() {
+    this.setData({ detail: null })
+  },
+
+  // 关闭面板后再跳转，避免返回时面板还开着
+  openAct() {
+    const m = this.data.detail
+    if (!m || !m.actId) return
+    this.setData({ detail: null })
+    wx.navigateTo({ url: '/pages/detail/detail?id=' + m.actId })
+  },
+
+  noop() {}
 })

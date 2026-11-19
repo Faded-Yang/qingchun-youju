@@ -146,7 +146,10 @@
   transform: translateY(0);
   transition: transform var(--dur-slow) var(--ease);
 }
-/* 收起：整块往下挪，只留头部露在外面（纯 transform，不触发重排） */
+/* 收起：整块往下挪，只留头部露在外面。
+   ⚠ 实际位移由 JS 的 sheetOffset 内联样式给出（为了跟手拖动），
+   这条规则只作为「没有内联样式时」的兜底，两者数值必须一致：
+   sheetMax = (640 - 132) rpx → px（见 nearby.js onLoad）。 */
 .nb-sheet.collapsed {
   transform: translateY(calc(var(--sheet-h) - var(--head-h)));
 }
