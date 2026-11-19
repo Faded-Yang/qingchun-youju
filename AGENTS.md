@@ -5,8 +5,8 @@
 
 ## 坐标
 - 根 `C:\Users\95959\WeChatProjects`，小程序 `miniprogram-1/`；AppID `wxeabbdc7f0a798380`
-- 云环境 `cloud1-d6gsbkl7h65486073`｜单入口云函数 `gateway`（38 action）
-- 上传 **1.15.10**；⚠ 体验版仍是 1.14.2（换版本只能后台「版本管理→选为体验版」，CLI 无接口）
+- 云环境 `cloud1-d6gsbkl7h65486073`｜单入口云函数 `gateway`（39 action）
+- 上传 **1.15.13**；⚠ 体验版仍是 1.14.2（换版本只能后台「版本管理→选为体验版」，CLI 无接口）
 - 凭据 `gateway/config.local.js`（gitignore）；改主题 `node _tools/gen-tokens.js`
 
 ## 验证
@@ -31,6 +31,6 @@ pwsh -File _tools\shots.ps1 _shots\now  # 12 页截图（串行）
    点击判定放 WXS touchend（位移<2px 且时长<260ms）
 
 ## 待办（P0）
-1. 1.15.10 真机验收：抽屉拖动/惯性、消息面板、认证审核弹层、深色模式
+1. 1.15.13 真机验收：抽屉拖动/惯性、消息面板、认证审核弹层、深色模式
 2. `docs/report/` mermaid 图未渲染，答辩前用 mermaid.live 过一遍
 3. 真云 e2e（`gwtest/e2e-*.js`）未复跑

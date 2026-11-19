@@ -11,7 +11,7 @@
 | 纪律 | 内容 | 不这么做会怎样 |
 |---|---|---|
 | **单向依赖** | 依赖方向固定为 `pages → blocks/components → services → utils/api → 云函数`，不允许反向 | 页面直接写 `wx.cloud.callFunction` 时，action 名会漏进 wxml 层，改云函数就要改页面 |
-| **单入口云函数** | 全站只有 `gateway` 一个云函数，38 个 action 由路由表分发 | 多函数部署要付多次冷启动代价，且鉴权/校验代码会复制 N 份 |
+| **单入口云函数** | 全站只有 `gateway` 一个云函数，39 个 action 由路由表分发 | 多函数部署要付多次冷启动代价，且鉴权/校验代码会复制 N 份 |
 | **声明式而非 if 串** | 「要不要登录 / 参数长什么样 / 限不限流」是路由表上的**字段**，不是每个函数体第一行的 if | 这些信息只能点进函数看，也没法机械检查（例如「有多少 action 是管理员专属」） |
 | **单一事实源** | 设计 token 由 `_tools/gen-tokens.js` 生成；分类白名单在 `config.js`；错误码表在 `errors.js` / `utils/error.js` | 同一个值抄 N 份，改一处必然漏几处 |
 
@@ -24,7 +24,7 @@
 | 页面 | `pages/` | **只做编排**：取数、拼装组件属性、处理交互 | 56 | 7326 |
 | 内容块 | `blocks/` | 7 个**内容块组件**（按信息槽位数分 variant，不按视觉命名） | 28 | 647 |
 | 功能组件 | `components/` | 导航栏、隐私弹窗 | 8 | 566 |
-| 领域服务 | `services/` | 把 38 个 action 包装成业务语义函数，页面只认函数名不认 action 名 | 8 | 411 |
+| 领域服务 | `services/` | 把 39 个 action 包装成业务语义函数，页面只认函数名不认 action 名 | 8 | 411 |
 | 全局状态 | `store/` | 极简响应式 store（零依赖、无 Proxy） | 1 | 170 |
 | 传输层 | `utils/api.js` | 唯一调用 `wx.cloud.callFunction` 的地方；把基础设施错误翻成人话 | 1（共 6 个工具文件） | 493 |
 | 设计系统 | `styles/` | `tokens.wxss`（自动生成）+ `base.wxss`（重置/排版/42 个图标/状态层）+ `components.wxss`（组件样式） | 3 | 1227 |
@@ -96,7 +96,7 @@ flowchart TB
 | `errors.js` | 171 | 错误码表（规范码 17 + 历史码 31 = 48）+ `AppError` + `toEnvelope/okEnvelope` |
 | `config.js` | 333 | 学校邮箱域名表（231 所）、玩法白名单、订阅消息模板、超时/重试参数；**凭据不写在这里**（SMTP 授权码 / 管理员口令 / 高德 Key 走环境变量或 `config.local.js`） |
 | `middleware/` | 453 | `context / logger / auth / validate / ratelimit` + 组合器 `compose`（改编自 koa-compose） |
-| `actions/` | 1238 | 6 个模块 38 个业务函数，签名统一 `(ctx, payload) => data` |
+| `actions/` | 1238 | 6 个模块 39 个业务函数，签名统一 `(ctx, payload) => data` |
 | `lib/` | 531 | `db / user / notify / format / amap / mailer` 六个基础设施/领域工具 |
 
 ### 3.2 请求管道（一次 dispatch 的完整路径）
@@ -148,7 +148,7 @@ flowchart LR
 `router.js` 末尾会遍历 6 个 actions 模块，把「导出了但没在 `MIGRATED` 里登记」的函数以
 `auth:'none' / 无 schema / 无限流` 兜底注册，并打一行 `console.warn`。
 
-- 现状：**0 个**（38 个 action 全部显式登记，`routes.js` 第 3 组断言也钉死了这一条）；
+- 现状：**0 个**（39 个 action 全部显式登记，`routes.js` 第 3 组断言也钉死了这一条）；
 - 为什么还留着：万一有人加了 action 忘了登记，功能不会静默 404，而是「能用但没鉴权 + 启动时有 warn」。
   这个兜底是那道缺口唯一的防线（`/api` 工具链只检查 services 用到的 action 在 `actions/*.js` 里存在，它不读 router.js）。
 

@@ -277,11 +277,33 @@ Page({
     this.setData({ vDetail: null })
   },
 
-  // 证件照单独点开（和资料分开，看资料时不会被图片挡住）
-  previewVPhoto() {
+  // 证件照单独点开（和资料分开，看资料时不会被图片挡住）。
+  //
+  // 坑：verifyPhoto 是**云文件 ID**（cloud://...），而云存储权限收紧后
+  // 管理员（非创建者）取不到它 —— 直接 previewImage 会一直转圈（真机反馈）。
+  // 所以先让云函数换临时链接（云函数有管理员权限），再预览。
+  async previewVPhoto() {
     const d = this.data.vDetail
     if (!d || !d.verifyPhoto) return
-    wx.previewImage({ urls: [d.verifyPhoto] })
+    const fileID = d.verifyPhoto
+    if (String(fileID).indexOf('cloud://') !== 0) {
+      wx.previewImage({ urls: [fileID] })
+      return
+    }
+    wx.showLoading({ title: '加载照片…', mask: true })
+    try {
+      const r = await admin.fileUrl(fileID)
+      wx.hideLoading()
+      const url = r && r.url
+      if (!url) return wx.showToast({ title: '照片链接不可用', icon: 'none' })
+      wx.previewImage({
+        urls: [url],
+        fail: () => wx.showToast({ title: '照片打不开，可能已删除', icon: 'none' })
+      })
+    } catch (e) {
+      wx.hideLoading()
+      error.toast(e, '照片加载失败')
+    }
   },
 
   detailApprove() { this._detailReview('approve') },

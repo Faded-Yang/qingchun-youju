@@ -117,7 +117,7 @@
 ### 项目坐标
 
 - AppID `wxeabbdc7f0a798380`；云环境 `cloud1-d6gsbkl7h65486073`；
-  单入口云函数 `gateway`（`action` 路由，**38 个 action**）。
+  单入口云函数 `gateway`（`action` 路由，**39 个 action**）。
 - 最新**已上传**体验版：**1.14.2**（M3 版）。**v4 代码尚未上传。**
 - 上传走 `cli.bat upload --project <p> --version <v> --desc <d>`。
 
@@ -246,6 +246,12 @@
     越界回弹 `430ms cubic-bezier(0.34,1.28,0.64,1)`（带轻微过冲的弹簧感）；
   - 位移用 `translate3d` + `will-change: transform` 提升合成层，拖动时 repaint 更少。
   - 注意 `ins.setTimeout/clearTimeout` 在页面级要**先判存在**再用（和 setState 同源风险）。
+- **云存储权限会吃掉「看别人上传的图片」**（2026-11-20 真机 bug）：权限收紧成
+  「仅创建者可读写」后，管理员（非创建者）调客户端 `wx.cloud.getTempFileURL` 返回
+  `STORAGE_EXCEED_AUTHORITY`，而 `wx.previewImage(cloud://fileID)` **不会报错，只会一直转圈** ——
+  用户看到的就是「证明照片打不开」。正解：**由云函数代理取临时链接**
+  （云函数跑在管理员权限下，不受存储规则限制），已加 `adminFileUrl` action（admin 档）。
+  ⚠ 不要把 `verify/` 目录设成「所有用户可读」：里面是姓名/学号/人脸照片。
 - **「回定位」悬浮球不要跟随抽屉状态移动**（用户明确要求）：抽屉拖拽在 WXS 里做、没有 setData，
   按钮若靠 class 跟随就会在吸附瞬间跳一下；固定停在靠上的位置即可。
 

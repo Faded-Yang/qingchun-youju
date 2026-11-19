@@ -148,6 +148,7 @@ const MIGRATED = {
   adminActivate: { module: 'admin', auth: 'user', rate: RATE.passcode, handler: actions.admin.adminActivate },
   adminOverview: { module: 'admin', auth: 'admin', handler: actions.admin.adminOverview },
   adminVerifications: { module: 'admin', auth: 'admin', handler: actions.admin.adminVerifications },
+  adminFileUrl: { module: 'admin', auth: 'admin', handler: actions.admin.adminFileUrl },
   adminSubCheck: { module: 'admin', auth: 'admin', rate: RATE.notify, handler: actions.admin.adminSubCheck },
   adminReview: { module: 'admin', auth: 'admin', schema: OPENID_SCHEMA, rate: RATE.write, handler: actions.admin.adminReview },
   adminActs: { module: 'admin', auth: 'admin', handler: actions.admin.adminActs },

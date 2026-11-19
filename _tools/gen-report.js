@@ -461,7 +461,9 @@ for (const name of names) {
 // 9. 自检：宁可不出文件，也不要出一份错的
 // -------------------------------------------------------------
 const problems = []
-if (names.length !== 38) problems.push('action 数量是 ' + names.length + '，代码里应为 38')
+// 期望数量显式钉死：路由表解析漏掉一条就会在这里报出来（2026-11-20 新增 adminFileUrl → 39）
+const EXPECT_ACTIONS = 39
+if (names.length !== EXPECT_ACTIONS) problems.push('action 数量是 ' + names.length + '，代码里应为 ' + EXPECT_ACTIONS)
 if (records.some(function (r) { return r.legacy })) problems.push('存在 legacy 兜底 action，说明有 action 没登记进路由表')
 if (records.some(function (r) { return r.codes.length === 0 })) {
   problems.push('有 action 的错误码归纳为空：' + records.filter(function (r) { return !r.codes.length }).map(function (r) { return r.name }).join(', '))
@@ -509,7 +511,7 @@ const moduleCount = {}
 records.forEach(function (r) { moduleCount[r.module] = (moduleCount[r.module] || 0) + 1 })
 const allCodes = uniq([].concat.apply([], records.map(function (r) { return r.codes }))).sort()
 
-w('# 云端接口设计表 · gateway（38 个 action）')
+w('# 云端接口设计表 · gateway（' + names.length + ' 个 action）')
 w('')
 w('> **本文件由脚本生成，请勿手工编辑。** 重新生成：' + c('node _tools/gen-report.js'))
 w('> 生成器：' + c('_tools/gen-report.js') + '；生成时间：' + c(nowStr))
@@ -729,8 +731,8 @@ w(c('node _tools/gen-report.js') + ' 在写文件前会断言下面这些；任�
 w('')
 w('| 检查 | 期望 |')
 w('|---|---|')
-w('| action 总数 | 38（与 README.md / routes.js 的期望一致） |')
-w('| legacy 兜底 | 0（说明 38/38 全部登记进路由表，没有漏网 action 走「无鉴权 / 无校验」老路径） |')
+w('| action 总数 | ' + names.length + '（与 router 的期望一致） |')
+w('| legacy 兜底 | 0（说明 ' + names.length + '/' + names.length + ' 全部登记进路由表，没有漏网 action 走「无鉴权 / 无校验」老路径） |')
 w('| 每个 action 的错误码 | 非空（归纳不出来说明解析漂移了） |')
 w('| 每个开了频控的 action | 能解析出 RATE 档位名，且阈值与该档位一致 |')
 w('| 源码解析 vs 运行期 | auth / schema 对得上（防止文本解析与真实声明漂移） |')

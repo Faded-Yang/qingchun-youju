@@ -27,6 +27,13 @@ function adminVerifications(p) {
   return invoke('adminVerifications', { status: d.status || 'pending', page: d.page || 0 })
 }
 
+// 把云存储 fileID 换成可直接预览的临时链接。
+// 必须走云函数：云存储权限收紧后，客户端（非创建者）取不到别人上传的证件照，
+// 直接 previewImage(fileID) 会一直转圈。
+function fileUrl(fileID) {
+  return invoke('adminFileUrl', { fileID: fileID })
+}
+
 // 审核认证。school 只在多校认证时需要传，不传则用用户当前的学校
 function adminReview(p) {
   const d = p || {}
@@ -79,6 +86,7 @@ module.exports = {
   adminActivate: adminActivate,
   adminOverview: adminOverview,
   adminVerifications: adminVerifications,
+  fileUrl: fileUrl,
   adminReview: adminReview,
   adminActs: adminActs,
   adminCancelAct: adminCancelAct,

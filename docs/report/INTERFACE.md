@@ -1,7 +1,7 @@
-# 云端接口设计表 · gateway（38 个 action）
+# 云端接口设计表 · gateway（39 个 action）
 
 > **本文件由脚本生成，请勿手工编辑。** 重新生成：`node _tools/gen-report.js`
-> 生成器：`_tools/gen-report.js`；生成时间：`2026-10-19 04:27:39 (UTC)`
+> 生成器：`_tools/gen-report.js`；生成时间：`2026-11-19 18:41:49 (UTC)`
 
 数据来源（生成器实际读取的文件，全部按需 require 或按行解析，无一列手抄）：
 
@@ -18,16 +18,16 @@
 
 | 指标 | 数值 | 出处 |
 |---|---|---|
-| action 总数 | **38** | router.actionNames() |
+| action 总数 | **39** | router.actionNames() |
 | 模块数 | **6** | route.module |
 | 走 legacy 兜底路径的 action | **0** | route.legacy |
 | 声明式校验（schema）的 action | **16** | route.schema |
 | 开启频控的 action | **15** | route.rate |
 | 频控档位数 | **6** | router.js 的 RATE 常量 |
-| 本文出现的不同错误码 | **36** | actions/*.js + 中间件 + lib/amap.js |
-| errors.js 错误码表条目 | **48**（规范码 17 + 历史码 31） | errors.js |
+| 本文出现的不同错误码 | **38** | actions/*.js + 中间件 + lib/amap.js |
+| errors.js 错误码表条目 | **50**（规范码 19 + 历史码 31） | errors.js |
 
-各模块 action 数：user 8 · activity 7 · msg 4 · geo 4 · chat 3 · admin 12
+各模块 action 数：user 8 · activity 7 · msg 4 · geo 4 · chat 3 · admin 13
 
 ## 1. 统一响应信封
 
@@ -70,7 +70,7 @@ auth 分 5 档而不只是「要不要登录」，是因为老代码里 getOpenI
 | openid | 必须有 openid，但**不读也不建**档案 | NO_AUTH | 5 |
 | user | 必须有 openid，并确保档案存在（ctx.user） | NO_AUTH | 18 |
 | verified | 在 user 之上要求已认证 | NO_AUTH / NOT_VERIFIED | 2 |
-| admin | 只校验管理员，**不建档**（ctx.isAdmin） | NO_AUTH / NOT_ADMIN | 10 |
+| admin | 只校验管理员，**不建档**（ctx.isAdmin） | NO_AUTH / NOT_ADMIN | 11 |
 
 **none**（3 个）：`geoCode`、`regeo`、`poiAround`
 
@@ -80,7 +80,7 @@ auth 分 5 档而不只是「要不要登录」，是因为老代码里 getOpenI
 
 **verified**（2 个）：`publish`、`join`
 
-**admin**（10 个）：`adminOverview`、`adminVerifications`、`adminSubCheck`、`adminReview`、`adminActs`、`adminCancelAct`、`adminFlags`、`adminBans`、`adminBan`、`adminUnban`
+**admin**（11 个）：`adminOverview`、`adminVerifications`、`adminFileUrl`、`adminSubCheck`、`adminReview`、`adminActs`、`adminCancelAct`、`adminFlags`、`adminBans`、`adminBan`、`adminUnban`
 
 NOT_VERIFIED 的文案逐 action 不同（前端会直接展示），由 route.authMsg 声明：
 
@@ -124,9 +124,9 @@ global: true 只有一个：adminActivate（口令档位）。口令不绑 openi
 | `updateProfile` | `openid` | 否 | nick、avatar、gender、bio | `write` 10 次/1 分钟 | `BAD_PARAM` `NO_AUTH` `TOO_FAST` |
 | `reportSubs` | `openid` | 否 | tmpls | `write` 10 次/1 分钟 | `NO_AUTH` `TOO_FAST` |
 | `verifyOptions` | `user` | 否 | school | — | `NO_AUTH` |
-| `sendEduCode` | `user` | 否 | email、school | `codeSend` 3 次/1 分钟 | `BAD_PARAM` `NOT_EDU_MAIL` `NOT_SCHOOL_MAIL` `NO_AUTH` `NO_SMTP` `TOO_FAST` `TOO_FREQUENT` |
+| `sendEduCode` | `user` | 否 | email、school | `codeSend` 3 次/1 分钟 | `BAD_PARAM` `MAIL_MISMATCH` `NOT_EDU_MAIL` `NOT_SCHOOL_MAIL` `NO_AUTH` `NO_SMTP` `TOO_FAST` `TOO_FREQUENT` |
 | `schoolCircles` | `user` | 否 | limit | — | `NO_AUTH` |
-| `verify` | `user` | 否 | name、school、major、studentNo、code、verifyPhoto、eduMail、eduCode、way | `verify` 10 次/1 分钟 | `BAD_EDU_CODE` `BAD_PARAM` `BAD_WAY` `CODE_EXPIRED` `DUPLICATE_STUDENT_NO` `NEED_EVIDENCE` `NOT_SCHOOL_MAIL` `NO_AUTH` `SCHOOL_NO_MAIL` `TOO_FAST` |
+| `verify` | `user` | 否 | name、school、major、studentNo、code、verifyPhoto、eduMail、eduCode、way | `verify` 10 次/1 分钟 | `BAD_EDU_CODE` `BAD_PARAM` `BAD_STUDENT_NO` `BAD_WAY` `CODE_EXPIRED` `DUPLICATE_STUDENT_NO` `MAIL_MISMATCH` `NEED_EVIDENCE` `NOT_SCHOOL_MAIL` `NO_AUTH` `SCHOOL_NO_MAIL` `TOO_FAST` |
 
 ### 4.2 activity · 组局（7 个）
 
@@ -166,7 +166,7 @@ global: true 只有一个：adminActivate（口令档位）。口令不绑 openi
 | `chatPull` | `openid` | 否 | actId*；内联读取 since | — | `BAD_PARAM` `NOT_FOUND` `NOT_MEMBER` `NO_AUTH` |
 | `chatSend` | `user` | 否 | actId*、text* | `chat` 15 次/10 秒 | `BAD_PARAM` `BANNED` `NOT_FOUND` `NOT_MEMBER` `NO_AUTH` `RISKY_CONTENT` `TOO_FAST` |
 
-### 4.6 admin · 管理端（12 个）
+### 4.6 admin · 管理端（13 个）
 
 | action | auth | legacy 兜底 | 参数 | 频控 | 可能返回的错误码 |
 |---|---|---|---|---|---|
@@ -174,6 +174,7 @@ global: true 只有一个：adminActivate（口令档位）。口令不绑 openi
 | `adminActivate` | `user` | 否 | passcode | `passcode` 5 次/5 分钟（全局） | `BAD_PARAM` `BAD_PASSCODE` `NO_AUTH` `NO_PASSCODE` `TOO_FAST` |
 | `adminOverview` | `admin` | 否 | — | — | `NOT_ADMIN` `NO_AUTH` |
 | `adminVerifications` | `admin` | 否 | status、page | — | `NOT_ADMIN` `NO_AUTH` |
+| `adminFileUrl` | `admin` | 否 | fileID | — | `BAD_PARAM` `NOT_ADMIN` `NO_AUTH` |
 | `adminSubCheck` | `admin` | 否 | which、tmplId | `notify` 5 次/1 分钟 | `NOT_ADMIN` `NO_AUTH` `NO_TMPL` `TOO_FAST` |
 | `adminReview` | `admin` | 否 | openid*；内联读取 approve、reason、school | `write` 10 次/1 分钟 | `BAD_PARAM` `NOT_ADMIN` `NOT_FOUND` `NO_AUTH` `TOO_FAST` |
 | `adminActs` | `admin` | 否 | status、page | — | `NOT_ADMIN` `NO_AUTH` |
@@ -369,9 +370,9 @@ schema 是**有序数组，顺序即报错优先级** —— 必须与重构前�
 | `updateProfile` | `NO_AUTH` `TOO_FAST` | `BAD_PARAM` | — | — | 3 |
 | `reportSubs` | `NO_AUTH` `TOO_FAST` | — | — | — | 2 |
 | `verifyOptions` | `NO_AUTH` | — | — | — | 1 |
-| `sendEduCode` | `NO_AUTH` `TOO_FAST` | `NO_SMTP` `BAD_PARAM` `NOT_SCHOOL_MAIL` `NOT_EDU_MAIL` `TOO_FREQUENT` | — | — | 7 |
+| `sendEduCode` | `NO_AUTH` `TOO_FAST` | `NO_SMTP` `BAD_PARAM` `MAIL_MISMATCH` `NOT_SCHOOL_MAIL` `NOT_EDU_MAIL` `TOO_FREQUENT` | — | — | 8 |
 | `schoolCircles` | `NO_AUTH` | — | — | — | 1 |
-| `verify` | `NO_AUTH` `TOO_FAST` | `BAD_PARAM` `DUPLICATE_STUDENT_NO` `SCHOOL_NO_MAIL` `NOT_SCHOOL_MAIL` `BAD_EDU_CODE` `CODE_EXPIRED` `BAD_WAY` `NEED_EVIDENCE` | — | — | 10 |
+| `verify` | `NO_AUTH` `TOO_FAST` | `BAD_PARAM` `BAD_STUDENT_NO` `DUPLICATE_STUDENT_NO` `SCHOOL_NO_MAIL` `NOT_SCHOOL_MAIL` `BAD_EDU_CODE` `CODE_EXPIRED` `MAIL_MISMATCH` `BAD_WAY` `NEED_EVIDENCE` | — | — | 12 |
 | `publish` | `NO_AUTH` `NOT_VERIFIED` `TOO_FAST` `BAD_PARAM` | — | — | — | 4 |
 | `list` | `NO_AUTH` | — | — | — | 1 |
 | `detail` | `NO_AUTH` `BAD_PARAM` | `NOT_FOUND` | — | — | 3 |
@@ -394,6 +395,7 @@ schema 是**有序数组，顺序即报错优先级** —— 必须与重构前�
 | `adminActivate` | `NO_AUTH` `TOO_FAST` | `NO_PASSCODE` `BAD_PARAM` `BAD_PASSCODE` | — | — | 5 |
 | `adminOverview` | `NO_AUTH` `NOT_ADMIN` | — | — | — | 2 |
 | `adminVerifications` | `NO_AUTH` `NOT_ADMIN` | — | — | — | 2 |
+| `adminFileUrl` | `NO_AUTH` `NOT_ADMIN` | `BAD_PARAM` | — | — | 3 |
 | `adminSubCheck` | `NO_AUTH` `NOT_ADMIN` `TOO_FAST` | `NO_TMPL` | — | — | 4 |
 | `adminReview` | `NO_AUTH` `NOT_ADMIN` `TOO_FAST` `BAD_PARAM` | `NOT_FOUND` | — | — | 5 |
 | `adminActs` | `NO_AUTH` `NOT_ADMIN` | — | — | — | 2 |
@@ -403,17 +405,17 @@ schema 是**有序数组，顺序即报错优先级** —— 必须与重构前�
 | `adminBan` | `NO_AUTH` `NOT_ADMIN` `TOO_FAST` `BAD_PARAM` | `BAD_PARAM` | — | — | 5 |
 | `adminUnban` | `NO_AUTH` `NOT_ADMIN` `TOO_FAST` `BAD_PARAM` | — | — | — | 4 |
 
-### 6.3 错误码全集（本文出现 36 个）
+### 6.3 错误码全集（本文出现 38 个）
 
 ```
-ACT_CLOSED  ACT_STARTED  AMAP_FAIL  AMAP_KEY_INVALID  AMAP_NET  AMAP_PARSE  AMAP_TIMEOUT  BAD_EDU_CODE  BAD_LOCATION  BAD_PARAM  BAD_PASSCODE  BAD_WAY  BANNED  CODE_EXPIRED  DUPLICATE_STUDENT_NO  DUP_JOIN  LOCKED  NEED_EVIDENCE  NOT_ADMIN  NOT_EDU_MAIL  NOT_FOUND  NOT_JOINED  NOT_MEMBER  NOT_SCHOOL_MAIL  NOT_VERIFIED  NO_AMAP_KEY  NO_AUTH  NO_PASSCODE  NO_PERM  NO_SMTP  NO_TMPL  OWN_ACT  RISKY_CONTENT  SCHOOL_NO_MAIL  TOO_FAST  TOO_FREQUENT
+ACT_CLOSED  ACT_STARTED  AMAP_FAIL  AMAP_KEY_INVALID  AMAP_NET  AMAP_PARSE  AMAP_TIMEOUT  BAD_EDU_CODE  BAD_LOCATION  BAD_PARAM  BAD_PASSCODE  BAD_STUDENT_NO  BAD_WAY  BANNED  CODE_EXPIRED  DUPLICATE_STUDENT_NO  DUP_JOIN  LOCKED  MAIL_MISMATCH  NEED_EVIDENCE  NOT_ADMIN  NOT_EDU_MAIL  NOT_FOUND  NOT_JOINED  NOT_MEMBER  NOT_SCHOOL_MAIL  NOT_VERIFIED  NO_AMAP_KEY  NO_AUTH  NO_PASSCODE  NO_PERM  NO_SMTP  NO_TMPL  OWN_ACT  RISKY_CONTENT  SCHOOL_NO_MAIL  TOO_FAST  TOO_FREQUENT
 ```
 
-与 errors.js 的关系：errors.js 的 TABLE 共 48 条（规范码 CANON 17 + 历史码 LEGACY 31）。
+与 errors.js 的关系：errors.js 的 TABLE 共 50 条（规范码 CANON 19 + 历史码 LEGACY 31）。
 历史码**一个都不能改**：前端 utils/error.js 与页面已经在按码分支（BANNED / NOT_VERIFIED / NOT_FOUND / NO_AMAP_KEY / AMAP_KEY_INVALID），改码就是破坏兼容。
 新代码只用规范码；历史码用 canonical 字段标注对应关系，将来收敛时照着改。
 
-本文归纳出的 36 个码**全部**在 errors.js 的码表里（脚本已核对）。
+本文归纳出的 38 个码**全部**在 errors.js 的码表里（脚本已核对）。
 
 ## 7. 生成器自检项
 
@@ -421,11 +423,11 @@ ACT_CLOSED  ACT_STARTED  AMAP_FAIL  AMAP_KEY_INVALID  AMAP_NET  AMAP_PARSE  AMAP
 
 | 检查 | 期望 |
 |---|---|
-| action 总数 | 38（与 README.md / routes.js 的期望一致） |
-| legacy 兜底 | 0（说明 38/38 全部登记进路由表，没有漏网 action 走「无鉴权 / 无校验」老路径） |
+| action 总数 | 39（与 router 的期望一致） |
+| legacy 兜底 | 0（说明 39/39 全部登记进路由表，没有漏网 action 走「无鉴权 / 无校验」老路径） |
 | 每个 action 的错误码 | 非空（归纳不出来说明解析漂移了） |
 | 每个开了频控的 action | 能解析出 RATE 档位名，且阈值与该档位一致 |
 | 源码解析 vs 运行期 | auth / schema 对得上（防止文本解析与真实声明漂移） |
 | 每个 action 的 schema 规则 | 都有 name |
 
-本次运行全部通过：38 个 action、16 个声明式校验、15 个频控、0 个 legacy 兜底、36 个错误码。
+本次运行全部通过：39 个 action、16 个声明式校验、15 个频控、0 个 legacy 兜底、38 个错误码。

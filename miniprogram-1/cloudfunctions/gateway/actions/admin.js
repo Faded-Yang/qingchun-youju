@@ -100,6 +100,32 @@ module.exports = {
     return { users, acts, pending, ongoing, newUsers, newActs }
   },
 
+  // 管理员取云存储文件的临时链接。
+  //
+  // 为什么必须绕云函数：云存储权限一旦收紧成「仅创建者可读写」，
+  // 管理员不是文件创建者，客户端 wx.cloud.getTempFileURL 直接返回
+  // STORAGE_EXCEED_AUTHORITY，wx.previewImage 拿到的是取不到的 fileID，
+  // 表现就是**一直转圈**（真机反馈）。云函数跑在管理员权限下，能取到。
+  // 也不建议把证件照目录设成「所有用户可读」：里面是姓名/学号/人脸。
+  async adminFileUrl(ctx, p) {
+    const fileID = String((p && p.fileID) || '').trim()
+    if (!fileID) throw bad('缺少 fileID')
+    if (fileID.indexOf('cloud://') !== 0) return { url: fileID }
+    // 只代理业务目录，避免被当成任意文件读取器
+    if (fileID.indexOf('/verify/') === -1 && fileID.indexOf('/avatar/') === -1) {
+      throw bad('不支持的文件路径')
+    }
+    let r = null
+    try {
+      r = await cloud.getTempFileURL({ fileList: [fileID] })
+    } catch (e) {
+      throw bad('取图片链接失败，请重试')
+    }
+    const f = r && r.fileList && r.fileList[0]
+    if (!f || !f.tempFileURL) throw bad('图片链接不可用，可能已被删除')
+    return { url: f.tempFileURL }
+  },
+
   // 认证申请列表
   async adminVerifications(ctx, p) {
     const status = String(p.status || 'pending')

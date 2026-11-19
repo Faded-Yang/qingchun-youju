@@ -55,7 +55,7 @@ pages  →  blocks / components  →  services  →  utils/api  →  云函数
 |---|---|---|
 | `styles/` | **设计系统**。`tokens.wxss`（自动生成，勿手改）+ `base.wxss`（重置/排版/39 个图标/状态层）+ `components.wxss`（按钮/卡片/chip/分段/分组列表/输入框/弹层/空态） | 1367 行 |
 | `blocks/` | **内容块组件库**。7 个组件：`list-item`（5 种 variant）/`section-header`/`page-header`/`chip-row`/`empty-state`/`action-bar`/`media-tile` | 603 行 |
-| `services/` | **领域服务**。包装 38 个云 action，页面不再直接写 `api.call('xxx')` | 411 行 |
+| `services/` | **领域服务**。包装 39 个云 action，页面不再直接写 `api.call('xxx')` | 411 行 |
 | `store/` | **极简响应式状态**（零依赖，无 Proxy）。profile / unread / location / verifyOptions / tabBar | 170 行 |
 | `components/` | 功能性组件（导航栏、隐私弹窗、骨架屏） | 1077 行 |
 | `utils/` | `api.js`（传输层）/`error.js`（错误码表 46 条）/`insets.js`（安全区）/`share.js`/`util.js`/`platform-color.js` | 493 行 |
@@ -97,7 +97,7 @@ cloudfunctions/gateway/
 2. **设计 token 体系**：`_tools/gen-tokens.js` 是单一事实源，生成 141 个 token（48 个有深色覆盖）
 3. **内容块组件库** 7 个组件，行高经 `boundingClientRect` 实测（text 94rpx≈96、thumb 111.5≈112、cover 175≈176）
 4. **云端重构完成并上线验证**：38/38 action 迁移、四道验证全绿（见 §6）
-5. **服务层 + 状态层 + 错误码表**：38 个 action 全覆盖、45 条错误码
+5. **服务层 + 状态层 + 错误码表**：39 个 action 全覆盖、45 条错误码
 6. **13 个页面的串行截图复核通过**（无灰方块图标、无渐变、无 M3 残留）
 
 ### ⚠️ 未完成 / 未验证（**接手第一件事看这里**）
@@ -318,7 +318,7 @@ wechatide -c DSH automation_evaluate --project miniprogram-1 --fn-source 'async 
 | **用例图 / 用例描述** | 有功能清单但没有正式用例。建议按 4 个角色画：未认证学生 / 已认证学生 / 发起者 / 管理员 |
 | **UML 类图或组件图** | 可以把 §2 的分层图画成正式的组件图 |
 | **数据库设计（ER 图）** | 集合有 `users` / `activities` / `messages` / `schools` / `chat`，字段定义在 `cloudfunctions/gateway/lib/db.js` 与各 action 里 —— **需要整理成表结构 + ER 图** |
-| **接口设计表** | 38 个云 action 的入参/出参/错误码，可从 `router.js` 的 schema 声明直接生成 —— **这是最容易补的一块，也是最能体现工程规范的** |
+| **接口设计表** | 39 个云 action 的入参/出参/错误码，可从 `router.js` 的 schema 声明直接生成 —— **这是最容易补的一块，也是最能体现工程规范的** |
 | **正式测试用例表** | 把 `_tools/gwtest/` 里的用例整理成「编号/前置条件/步骤/预期/实际/结论」的表格 |
 | **项目计划与进度** | 可参考 `docs/LEDGER-FULL.md` 的时间线整理甘特图 |
 | **小组分工表** | 需要用户提供 |
@@ -337,7 +337,7 @@ wechatide -c DSH automation_evaluate --project miniprogram-1 --fn-source 'async 
    3.3 数据库设计（ER 图）
 4. 详细设计
    4.1 设计系统（token 三层 + 内容块组件库）
-   4.2 接口设计（38 个 action 表）
+   4.2 接口设计（39 个 action 表）
    4.3 关键算法/机制（内容门禁、认证降级链、限流）
 5. 实现
    5.1 技术选型与理由

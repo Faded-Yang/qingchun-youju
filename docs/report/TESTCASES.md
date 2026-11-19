@@ -302,8 +302,8 @@ node miniprogram-1/_tools/check-services.js  # 服务层对账
 
 | 编号 | 检查组 | 断言内容 | 预期 | 实测 | 结论 |
 |---|---|---|---|---|---|
-| R-01 | 1) action 清单 | 路由表 action 数量与清单一致，无多无少 | 38 个完全对齐 | ✓ 38 个 action 完全对齐 | 通过 |
-| R-02 | 2) auth 档位 | 38 个 action 的 auth 与期望表逐一相等 | 全部相等 | ✓ 38 个 action 的 auth 档位全部符合预期 | 通过 |
+| R-01 | 1) action 清单 | 路由表 action 数量与清单一致，无多无少 | 39 个完全对齐 | ✓ 39 个 action 完全对齐 | 通过 |
+| R-02 | 2) auth 档位 | 39 个 action 的 auth 与期望表逐一相等 | 全部相等 | ✓ 39 个 action 的 auth 档位全部符合预期 | 通过 |
 | R-03 | 3) handler / module / legacy | handler 是函数、module 有值、且无 legacy 残留 | 全部满足 | ✓ 全部 handler 都是函数，且没有残留的 legacy 老路径 | 通过 |
 | R-04 | 4) schema 声明 | 16 个 action 的 schema 存在且是数组（顺序即优先级，必须是数组） | 16 个正常 | ✓ 16 个 action 的 schema 声明正常 | 通过 |
 | R-05 | 5) publish 规则顺序 | 规则顺序必须是 type,title,location,startTime,needNum | 与重构前 if 串一致 | ✓ 顺序与重构前的 if 串一致 | 通过 |

@@ -15,7 +15,7 @@
 | AppID | `wxeabbdc7f0a798380` |
 | 云开发环境 | `cloud1-d6gsbkl7h65486073` |
 | 小程序目录 | `miniprogram-1/`（微信开发者工具导入这一个目录） |
-| 云函数 | 单入口 `gateway`（38 个 action，router + middleware 管道） |
+| 云函数 | 单入口 `gateway`（39 个 action，router + middleware 管道） |
 | 页面 | 14 个 |
 | 规模 | 小程序端 ≈ 11k 行 + 云函数 ≈ 3k 行 |
 
@@ -47,7 +47,7 @@ WeChatProjects/
 │   ├── HANDOFF.md               接手文档：状态 / 坑 / 剩余工作
 │   ├── LEDGER-FULL.md           完整台账（死路 / 已验证事实 / 时间线）
 │   └── report/                  ★ 课程报告工程制品
-│       ├── INTERFACE.md         38 个云 action 接口表（脚本生成）
+│       ├── INTERFACE.md         39 个云 action 接口表（脚本生成）
 │       ├── DATABASE.md          集合 + 字段 + ER 图
 │       ├── USECASES.md          4 角色 / 31 用例 + 用例图
 │       ├── TESTCASES.md         测试用例表（差分 / 路由 / 限流 / 真云 e2e）
