@@ -81,6 +81,18 @@
         </view>
       </block>
 
+      <!-- 联系客服：微信官方客服会话（open-type="contact"），不需要后端。
+           ⚠ 需要先在小程序后台「客服」里添加客服人员，否则点开会提示「暂未开通客服」。
+           （公众平台 → 功能 → 客服 → 添加客服人员，2 分钟） -->
+      <section-header title="帮助"></section-header>
+      <view class="list-group">
+        <button class="cell me-contact" open-type="contact" hover-class="press" hover-start-time="0">
+          <view class="i i-chat cell-ico"></view>
+          <view class="me-contact-tx">联系客服</view>
+          <view class="i i-chev me-contact-chev"></view>
+        </button>
+      </view>
+
       <view class="me-about t-caption-2">青春有局 · v1.15.0</view>
     </view>
   </scroll-view>

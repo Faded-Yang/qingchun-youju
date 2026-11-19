@@ -33,11 +33,13 @@ function pageTimeline(title, query) {
 
 // 组局分享标题：把玩法、人数摊进标题，群里一眼能看懂是什么局
 function activityTitle(act, typeName, count) {
-  if (!act) return '校园组局｜同校同学，一起玩点什么'
+  // 详情页还没拉到数据时这里会传 {} 或 null：统一退回到通用文案，
+  // 否则会转发出「校园组局，快来一起」这种没信息量的卡片。
+  if (!act || !act.title) return '校园组局｜同校同学，一起玩点什么'
   const meta = []
   if (typeName) meta.push(typeName)
   if (act.needNum) meta.push((count || 0) + '/' + act.needNum + '人')
-  return (act.title || '校园组局') + (meta.length ? '｜' + meta.join(' ') : '') + '，快来一起'
+  return act.title + (meta.length ? '｜' + meta.join(' ') : '') + '，快来一起'
 }
 
 module.exports = { SHARE_IMG, enableMenu, pageShare, pageTimeline, activityTitle }

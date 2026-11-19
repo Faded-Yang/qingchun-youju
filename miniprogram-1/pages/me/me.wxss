@@ -69,6 +69,28 @@
   white-space: nowrap;
 }
 
+/* ---------- 联系客服（button 版列表行）----------
+   button 自带 padding / 背景 / 圆角 / line-height，必须整块重置才能当 .cell 用；
+   ::after 是微信给 button 画的默认边框。 */
+.cell.me-contact {
+  width: 100%;
+  margin: 0;
+  background: transparent;
+  border-radius: 0;
+  text-align: left;
+  line-height: normal;
+  color: var(--c-label);
+}
+button.me-contact::after { border: none; }
+.me-contact-tx {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-lh);
+  color: var(--c-label);
+}
+.me-contact-chev { flex: none; margin-left: var(--s-12); }
+
 /* ---------- 页脚说明 ---------- */
 .me-about {
   margin: var(--s-24) var(--s-16) 0;

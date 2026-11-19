@@ -261,5 +261,10 @@ Page({
   // 分享到朋友圈
   onShareTimeline() {
     return share.pageTimeline('校园组局，找人一起玩！', '')
+  },
+
+  // 收藏小程序：让用户从「微信 → 我 → 收藏」能回到这里
+  onAddToFavorites() {
+    return { title: '校园组局，找人一起玩', query: '', imageUrl: share.SHARE_IMG }
   }
 })
