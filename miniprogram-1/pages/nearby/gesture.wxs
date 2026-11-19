@@ -7,20 +7,24 @@
 //   微信官方文档（界面渲染 / WXS 响应事件）明确写：频繁用户交互用 setData 会卡顿，
 //   这类手势应该在 WXS 里直接改 style。
 //
-// 约束（官方）：WXS 事件只能绑定内置组件的事件 → 这里绑在 view 上，可以。
+// WXS 不是完整 JS，只支持 ES5 子集，而且全局函数很有限：
+//   - 不能调用 Number() / parseInt() / Math.*（会报 Unexpected token 括号）
+//   - 不能用 const / let / 箭头函数 / 模板字符串 / 解构
+//   所以下面全部用 var + 四则运算做类型转换。
 // =============================================================
 
 // 拖动刚开始：记住手指起点、当前基线位移、上限
 function start(event, ins) {
   var t = event.touches[0]
   var ds = event.currentTarget.dataset || {}
-  var max = Number(ds.max) || 0
+  var max = ds.max * 1
+  if (max !== max) max = 0
   var open = ds.open === true || ds.open === 'true'
   ins.setState({
     startY: t.clientY,
-    base: open ? 0 : max,
+    base: open === true ? 0 : max,
     max: max,
-    cur: open ? 0 : max,
+    cur: open === true ? 0 : max,
     moved: false
   })
 }
@@ -31,7 +35,9 @@ function move(event, ins) {
   if (!s || !s.max) return
   var t = event.touches[0]
   var dy = t.clientY - s.startY
-  if (Math.abs(dy) > 4) s.moved = true
+  if (dy < 0) dy = -dy
+  if (dy > 4) s.moved = true
+  dy = t.clientY - s.startY
   var cur = s.base + dy
   if (cur < 0) cur = 0
   if (cur > s.max) cur = s.max
@@ -43,19 +49,17 @@ function move(event, ins) {
   })
 }
 
-// 松手：超过一半吸附到展开，否则回收起；没过阈值就还原（交给 bindtap 处理点击）
+// 松手：超过一半吸附到展开，否则回收起；没过阈值就还原（点击交给 bindtap）
 function end(event, ins) {
   var s = ins.getState()
   if (!s || !s.max) return
   var sheet = ins.selectComponent('.nb-sheet')
   if (!s.moved) {
-    // 只是点了一下：把位置还原，点击由 bindtap 的 toggleSheet 处理
     sheet.setStyle({ transform: 'translateY(' + s.base + 'px)', transition: '' })
     return
   }
   var open = s.cur < s.max / 2
-  sheet.setStyle({ transform: 'translateY(' + (open ? 0 : s.max) + 'px)', transition: '' })
-  // 通知逻辑层落数据（每次手势只调一次，不在拖拽过程中调）
+  sheet.setStyle({ transform: 'translateY(' + (open === true ? 0 : s.max) + 'px)', transition: '' })
   ins.callMethod('onSheetSettle', open)
   s.moved = false
   ins.setState(s)

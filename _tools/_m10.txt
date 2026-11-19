@@ -1,0 +1,9 @@
+fix(nearby): 改 WXS 为 ES5 子集写法，修复 wxml 编译错误
+
+上一版 gesture.wxs 用了 Number() 调用，WXS 只支持 ES5 子集且全局函数有限，
+编译报 pages/nearby/gesture:17:20:Unexpected token '('。
+注意：wechat_build(compile) 报成功是因为它不校验 WXS，只有 upload 才暴露 ——
+所以那一版既没推上手机、也没发现。
+
+改法：全部 var + 四则运算做类型转换，不用 Number/parseInt/Math。
+验证：upload 成功（WXS 编译通过），包体 448KB。
