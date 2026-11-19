@@ -100,8 +100,10 @@
 /* ---------- 回定位 · iOS 圆形按钮（白底 + --e-2 + 全圆角，纯图标）---------- */
 .nb-locate {
   right: var(--s-16);
-  /* 收起态：只让开抽屉头部；展开态见下方 .nb-clip.open ~ .nb-locate */
-  bottom: calc(var(--h-tabbar) + var(--safe-b, 0px) + var(--sheet-gap) + var(--head-h) + var(--s-12));
+  /* 固定待在靠上的位置（原「展开态」高度），**不再随抽屉开合移动**：
+     拖动全在 WXS 里做（无 setData），按钮若跟着状态走就会在吸附瞬间跳一下，
+     用户反馈「那玩意跟着控件飞，很恼人」。宁可它不动。 */
+  bottom: calc(var(--h-tabbar) + var(--safe-b, 0px) + var(--sheet-gap) + var(--sheet-h) + var(--s-12));
   width: var(--h-iconbtn);
   height: var(--h-iconbtn);
   border-radius: var(--r-full);
@@ -111,8 +113,7 @@
   align-items: center;
   justify-content: center;
   box-shadow: var(--e-2);
-  /* 抽屉开合时跟着一起走。不再做 M3 的「按下圆角收缩」（形状形变不属于 Apple 语汇） */
-  transition: bottom var(--dur-slow) var(--ease);
+  /* 不再做 M3 的「按下圆角收缩」（形状形变不属于 Apple 语汇） */
 }
 .nb-locate-ico {
   width: var(--h-icon);
@@ -143,7 +144,9 @@
   box-shadow: var(--e-3);
   overflow: hidden;
   pointer-events: auto;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
+  /* 位移在 WXS 里逐帧 setStyle，这里给浏览器一个合成层提示 */
+  will-change: transform;
   transition: transform var(--dur-slow) var(--ease);
 }
 /* 收起：整块往下挪，只留头部露在外面。
@@ -153,11 +156,6 @@
 .nb-sheet.collapsed {
   transform: translateY(calc(var(--sheet-h) - var(--head-h)));
 }
-/* 抽屉展开时把「回定位」按钮顶到抽屉上方 */
-.nb-clip.open ~ .nb-locate {
-  bottom: calc(var(--h-tabbar) + var(--safe-b, 0px) + var(--sheet-gap) + var(--sheet-h) + var(--s-12));
-}
-
 .nb-head {
   position: relative;
   z-index: 1;

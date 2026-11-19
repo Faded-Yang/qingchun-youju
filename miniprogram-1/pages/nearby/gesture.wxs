@@ -37,13 +37,18 @@ function sheetOf(ins) {
   return ins.selectComponent('.nb-sheet')
 }
 
-// animated=true 时用缓动曲线滑到目标（吸附/点击），否则跟手直接贴
-function paint(ins, y, animated) {
+// mode: 0 = 跟手（无过渡，直接贴住手指）
+//       1 = 吸附（Apple 抽屉曲线：起步快、尾巴长，观感最顺）
+//       2 = 越界回弹（带轻微过冲的弹簧曲线，就是「被拉回来」的弹性）
+function paint(ins, y, mode) {
   var s = sheetOf(ins)
   if (!s) return
-  var tr = 'translateY(' + y + 'px)'
-  if (animated) {
-    s.setStyle({ transform: tr, transition: 'transform 340ms cubic-bezier(0.22, 0.61, 0.36, 1)' })
+  // translate3d 让位移走 GPU 合成层，纯 transform 的 repaint 更少，拖起来更顺
+  var tr = 'translate3d(0, ' + y + 'px, 0)'
+  if (mode === 1) {
+    s.setStyle({ transform: tr, transition: 'transform 400ms cubic-bezier(0.32, 0.72, 0, 1)' })
+  } else if (mode === 2) {
+    s.setStyle({ transform: tr, transition: 'transform 430ms cubic-bezier(0.34, 1.28, 0.64, 1)' })
   } else {
     s.setStyle({ transform: tr, transition: 'none' })
   }
@@ -75,46 +80,63 @@ function move(event, ins) {
   var t = event.touches[0]
   var dy = t.clientY - drag.startY
   if (dy > 4 || dy < -4) drag.moved = true
+  // 橡皮筋：越界只跟 35%，松手后回弹 —— 「甩」的手感来源，不要把可动范围钳死
   var cur = drag.base + dy
-  if (cur < 0) cur = 0
-  if (cur > drag.max) cur = drag.max
+  if (cur < 0) cur = cur * 0.35
+  if (cur > drag.max) cur = drag.max + (cur - drag.max) * 0.35
   drag.pos = cur
   var now = getDate().getTime()
   var dt = now - drag.lastAt
   if (dt > 0) {
     var v = (t.clientY - drag.lastY) / dt
-    drag.v = drag.v * 0.6 + v * 0.4
+    // 少平滑一点：平滑过度会把「快甩」抹成「慢推」，手感就不跟手了
+    drag.v = drag.v * 0.35 + v * 0.65
     drag.lastY = t.clientY
     drag.lastAt = now
   }
-  paint(ins, cur, false)
+  paint(ins, cur, 0)
   // false = stopPropagation + preventDefault，拖动时页面/列表不跟着滚
   return false
 }
 
-// 松手后收尾：按当前中点吸附，带缓动
+// 松手后收尾：按当前中点吸附，带缓动。
+// 如果位置已经越界（甩过头），会被拉回最近的端点 —— 这就是「甩出去再被拉回来」。
 function settle(ins) {
   var max = drag.max
-  var open = anim.pos < max / 2
+  // 甩过界了就一定能看到「回弹」：用弹簧曲线而不是普通缓动
+  var overshoot = anim.pos < -0.5 || anim.pos > max + 0.5
+  var open
+  if (anim.pos <= 0) open = true
+  else if (anim.pos >= max) open = false
+  else open = anim.pos < max / 2
   var to = open === true ? 0 : max
   drag.pos = to
-  paint(ins, to, true)
+  paint(ins, to, overshoot ? 2 : 1)
   ins.callMethod('onSheetSettle', open)
 }
 
-// 惯性滑行：每帧按速度推进并衰减，撞到边界或速度耗尽后吸附
+// 惯性滑行：每帧按速度推进并衰减；**越界不钳死**，而是按橡皮筋衰减，
+// 所以会看到「冲过头 → 慢慢被拉回」，最后 settle 吸附到端点。
 function flingStep() {
   var ins = anim.ins
   if (!ins) return
+  var max = drag.max
   anim.steps = anim.steps + 1
+  // 每帧位移 = 手指速度(px/ms) × 16ms —— 甩多快就走多快
   anim.pos = anim.pos + anim.v * 16
-  anim.v = anim.v * 0.9
-  if (anim.pos < 0) { anim.pos = 0; anim.v = 0 }
-  if (anim.pos > drag.max) { anim.pos = drag.max; anim.v = 0 }
+  anim.v = anim.v * 0.95
+  if (anim.pos < 0) {
+    anim.pos = anim.pos * 0.86
+    anim.v = anim.v * 0.5
+  }
+  if (anim.pos > max) {
+    anim.pos = max + (anim.pos - max) * 0.86
+    anim.v = anim.v * 0.5
+  }
   drag.pos = anim.pos
-  paint(ins, anim.pos, false)
-  var stopped = anim.v < 0.02 && anim.v > -0.02
-  if (stopped || anim.steps > 30) {
+  paint(ins, anim.pos, 0)
+  var stopped = anim.v < 0.05 && anim.v > -0.05
+  if (stopped || anim.steps > 40) {
     anim.timer = 0
     settle(ins)
     return
@@ -127,6 +149,19 @@ function end(event, ins) {
   drag.active = false
   var now = getDate().getTime()
   var max = drag.max
+
+  // 抬手那一刻补一个速度样本：手指离开屏幕时往往还在高速移动，
+  // 不补的话 velocity 会被之前的慢速采样拉低 → 「滑多快都甩不快」。
+  var ct = event.changedTouches && event.changedTouches[0]
+  if (ct) {
+    var dtEnd = now - drag.lastAt
+    if (dtEnd > 0) {
+      var vEnd = (ct.clientY - drag.lastY) / dtEnd
+      var aEnd = vEnd < 0 ? -vEnd : vEnd
+      var aNow = drag.v < 0 ? -drag.v : drag.v
+      if (aEnd > aNow) drag.v = vEnd
+    }
+  }
 
   // 兜底：即使没收到 move 事件，只要位置真的变了就不算点击（避免误判成 tap 而瞬间切换）
   var shifted = drag.pos - drag.base
@@ -141,13 +176,17 @@ function end(event, ins) {
       else if (drag.pos >= max - 1) to = 0
       else to = drag.pos < max / 2 ? 0 : max
       drag.pos = to
-      paint(ins, to, true)
+      paint(ins, to, 1)
       ins.callMethod('onSheetSettle', to === 0)
     } else {
-      paint(ins, drag.pos, true)
+      paint(ins, drag.pos, 1)
     }
     return false
   }
+
+  // 速度上限：极快的一甩也只在合理范围内，避免抽屉直接飞出屏幕
+  if (drag.v > 4) drag.v = 4
+  if (drag.v < -4) drag.v = -4
 
   // 有移动：速度够大就甩出去（继续滑行 + 衰减），否则按位置吸附
   var V = 0.3

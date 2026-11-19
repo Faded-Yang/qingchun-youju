@@ -234,11 +234,20 @@
   同时 `touchmove` 里 `return false`（= stopPropagation + preventDefault），否则页面/列表会跟着滚。
 - 官方原文（界面渲染 / WXS 响应事件）：一次 touchmove 要 2 次逻辑层↔渲染层通信 + 一次渲染，
   所以用 setData 驱动位移**必然**落后手指，这是架构决定的，调参救不了。
-- **甩动惯性（fling）在 WXS 里的做法**（已用于抽屉）：touchend 时若 |v| > 0.3px/ms，
-  用 `ins.setTimeout(step, 16)` 每帧推进 `pos += v * 16; v *= 0.9`，
-  撞到 0 / max 或 |v| < 0.02 后吸附到最近端点，并用
-  `transition: transform 340ms cubic-bezier(0.22,0.61,0.36,1)` 收尾 —— 这才是「甩出去」的手感。
-  注意 `ins.setTimeout/clearTimeout` 在页面级要**先判存在**再用（和 setState 同源风险）。
+- **甩动惯性（fling）在 WXS 里的做法**（已用于抽屉）：
+  - 初速度必须等于**手指速度**：`v = (y - lastY) / dt`（px/ms）；
+    **touchend 要用 `event.changedTouches[0]` 再补一个样本**（手指离开屏幕时仍在高速移动，
+    不补就会被之前的慢速采样拉低 → 「滑多快都甩不快」）；
+  - 平滑要轻：`v = v*0.35 + sample*0.65`；用 0.6/0.4 这种重平滑会把「快甩」抹成「慢推」；
+  - 每帧位移 `pos += v * 16`（v 单位 px/ms，16ms 一帧），每帧 `v *= 0.95` 衰减；
+  - **越界不钳死**：越过 0/max 时 `pos = max + (pos-max)*0.86`、`v *= 0.5`，
+    于是会看到「冲过头 → 被拉回」，这才是「甩」的物理直觉；
+  - 收尾曲线：正常吸附 `400ms cubic-bezier(0.32,0.72,0,1)`（Apple 抽屉曲线）；
+    越界回弹 `430ms cubic-bezier(0.34,1.28,0.64,1)`（带轻微过冲的弹簧感）；
+  - 位移用 `translate3d` + `will-change: transform` 提升合成层，拖动时 repaint 更少。
+  - 注意 `ins.setTimeout/clearTimeout` 在页面级要**先判存在**再用（和 setState 同源风险）。
+- **「回定位」悬浮球不要跟随抽屉状态移动**（用户明确要求）：抽屉拖拽在 WXS 里做、没有 setData，
+  按钮若靠 class 跟随就会在吸附瞬间跳一下；固定停在靠上的位置即可。
 
 ## 四、当前操作状态（2026-10-19）
 
