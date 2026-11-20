@@ -48,6 +48,10 @@ Page({
     dateText: '',
     timeStr: '',
     location: '',
+    // 地图选点带回的坐标与完整地址（有坐标时服务端不再用文本去地理编码，位置更准）
+    lng: 0,
+    lat: 0,
+    placeAddress: '',
     needNum: 4,
     needRange: [],
     needIndex: 2,
@@ -144,7 +148,33 @@ Page({
   },
 
   onTitle(e) { this.setData({ title: e.detail.value }) },
-  onLocation(e) { this.setData({ location: e.detail.value }) },
+  // 打开地图选点页；选完通过 eventChannel 回填，避免用户手打地址
+  pickPlace() {
+    if (this._picking) return
+    this._picking = true
+    wx.navigateTo({
+      url: '/pages/place-picker/place-picker',
+      events: {
+        picked: (res) => {
+          this._picking = false
+          if (!res) return
+          this.setData({
+            location: res.location || '',
+            lng: res.lng || 0,
+            lat: res.lat || 0,
+            placeAddress: res.address || ''
+          })
+        }
+      },
+      fail: () => { this._picking = false }
+    })
+  },
+
+  onHide() {
+    // 从选点页返回时 onShow 会先触发；这里清标记，避免用户取消后按钮失灵
+    this._picking = false
+    this.setData({ focusKey: '' })
+  },
   onAmount(e) { this.setData({ costAmount: e.detail.value }) },
   onDesc(e) { this.setData({ desc: e.detail.value }) },
 
@@ -172,6 +202,8 @@ Page({
         title: d.title.trim(),
         desc: d.desc.trim(),
         location: d.location.trim(),
+        lng: d.lng || 0,
+        lat: d.lat || 0,
         startTime: ts,
         needNum: d.needNum,
         costMode: d.costMode,

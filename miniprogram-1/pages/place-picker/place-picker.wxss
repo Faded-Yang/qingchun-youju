@@ -1,0 +1,97 @@
+/* =============================================================
+   选集合地点：全屏地图 + 中心图钉 + 底部确认卡片
+   ============================================================= */
+/* 地图铺满全屏：navigation-bar 是 fixed 的浮层（自带背景与返回键），
+   不需要给它让出高度，否则地图上方会空一条。 */
+.pp-map-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+}
+
+.pp-map { width: 100%; height: 100%; }
+
+/* 中心图钉：针尖对准地图中心点 */
+.pp-pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+.pp-pin-ico {
+  width: 56rpx;
+  height: 56rpx;
+  color: var(--c-accent);
+  filter: drop-shadow(0 2px 6rpx rgba(0, 0, 0, 0.25));
+}
+.pp-pin-shadow {
+  width: 14rpx;
+  height: 6rpx;
+  margin-top: 4rpx;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+/* 回到我的位置 */
+.pp-me {
+  position: absolute;
+  right: var(--s-16);
+  /* 必须抬到底部卡片上方，否则会被卡片盖住 */
+  bottom: calc(var(--s-16) + 470rpx);
+  width: var(--h-iconbtn);
+  height: var(--h-iconbtn);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-full);
+  background: var(--c-bg-elevated);
+  color: var(--c-accent);
+  box-shadow: var(--e-2);
+}
+.pp-me-ico { width: var(--h-icon); height: var(--h-icon); }
+
+/* 底部卡片 */
+.pp-card {
+  position: absolute;
+  left: var(--s-10);
+  right: var(--s-10);
+  bottom: calc(var(--s-10) + var(--safe-b, 0px));
+  padding: var(--s-16);
+  box-sizing: border-box;
+  border-radius: var(--r-l);
+  background: var(--c-bg-elevated);
+  box-shadow: var(--e-3);
+}
+.pp-addr { margin-bottom: var(--s-12); }
+.pp-addr-main {
+  font-size: var(--t-headline-size);
+  line-height: var(--t-headline-lh);
+  font-weight: var(--fw-600);
+  color: var(--c-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.pp-addr-sub {
+  margin-top: var(--s-4);
+  font-size: var(--t-caption-1-size);
+  line-height: var(--t-caption-1-lh);
+  color: var(--c-label-3);
+}
+.pp-name-wrap { margin-bottom: var(--s-12); }
+.pp-input {
+  height: var(--h-input);
+  font-size: var(--t-subhead-size);
+  color: var(--c-label);
+}
+.pp-ph { color: var(--c-label-3); }
+.pp-ok { width: 100%; }
+.pp-ok.is-off { opacity: 0.45; }

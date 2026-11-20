@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "选择集合地点",
+  "usingComponents": {
+    "navigation-bar": "/components/navigation-bar/navigation-bar"
+  }
+}

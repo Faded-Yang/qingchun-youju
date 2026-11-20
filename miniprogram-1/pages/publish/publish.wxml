@@ -81,21 +81,22 @@
         </view>
         <view class="cell-sep"></view>
 
-        <!-- 集合地点 -->
+        <!-- 集合地点：点开地图选点（不再手打纯文本）。
+             原来这里是 input，用户要自己输地址，既不方便也容易高德解析不到。 -->
         <view class="cell pub-field">
           <view class="pub-label">集合地点 <text class="pub-req">*</text></view>
-          <view class="tf pub-tf {{focusKey === 'loc' ? 'tf-focus' : ''}}">
-            <input
-              class="pub-input"
-              placeholder="例：东区体育馆 3 号羽毛球场 / 北门火锅店"
-              placeholder-class="pub-ph"
-              maxlength="40"
-              value="{{location}}"
-              data-k="loc"
-              bindinput="onLocation"
-              bindfocus="onFocus"
-              bindblur="onBlur"
-            />
+          <view
+            class="pub-place {{location ? 'has' : ''}}"
+            hover-class="press"
+            hover-start-time="0"
+            bindtap="pickPlace"
+          >
+            <view class="i i-pin pub-place-ico"></view>
+            <view class="pub-place-tx">
+              <view class="pub-place-main">{{location || '在地图上选择集合地点'}}</view>
+              <view wx:if="{{placeAddress}}" class="pub-place-sub">{{placeAddress}}</view>
+            </view>
+            <view class="i i-chev pub-place-chev"></view>
           </view>
         </view>
         <view class="cell-sep"></view>

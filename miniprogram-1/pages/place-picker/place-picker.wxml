@@ -1,0 +1,56 @@
+<view class="page" style="--safe-b: {{safeBottom}}px">
+  <navigation-bar title="选择集合地点" back="{{true}}"></navigation-bar>
+
+  <view class="pp-map-wrap">
+    <map
+      id="ppMap"
+      class="pp-map"
+      longitude="{{lng}}"
+      latitude="{{lat}}"
+      scale="{{scale}}"
+      markers="{{markers}}"
+      show-location="{{true}}"
+      enable-zoom="{{true}}"
+      enable-scroll="{{true}}"
+      enable-rotate="{{false}}"
+      enable-overlooking="{{false}}"
+      bindregionchange="onRegionChange"
+    ></map>
+
+    <!-- 中心图钉：地图拖动时「针不动、图在动」，用户看到的就是他要选的那一点 -->
+    <view class="pp-pin">
+      <view class="i i-pin pp-pin-ico"></view>
+      <view class="pp-pin-shadow"></view>
+    </view>
+
+    <!-- 回到我的位置 -->
+    <view class="pp-me" hover-class="press" hover-start-time="0" bindtap="backToMe">
+      <view class="i i-locate pp-me-ico"></view>
+    </view>
+  </view>
+
+  <view class="pp-card">
+    <view class="pp-addr">
+      <view class="pp-addr-main">{{address || '拖动地图，把图钉放到集合地点'}}</view>
+      <view class="pp-addr-sub">{{locHint || (address ? '' : '也可以直接点地图上的建筑名')}}</view>
+    </view>
+
+    <view class="tf tf-focus pp-name-wrap">
+      <input
+        class="pp-input"
+        placeholder="给地点起个名字（例：东区体育馆 3 号场）"
+        placeholder-class="pp-ph"
+        maxlength="40"
+        value="{{name}}"
+        bindinput="onName"
+      />
+    </view>
+
+    <view
+      class="btn btn-filled pp-ok {{ready ? '' : 'is-off'}}"
+      hover-class="press"
+      hover-start-time="0"
+      bindtap="confirm"
+    >就用这里</view>
+  </view>
+</view>

@@ -5,6 +5,7 @@
     "pages/circles/circles",
     "pages/me/me",
     "pages/publish/publish",
+    "pages/place-picker/place-picker",
     "pages/detail/detail",
     "pages/verify/verify",
     "pages/verify-form/verify-form",

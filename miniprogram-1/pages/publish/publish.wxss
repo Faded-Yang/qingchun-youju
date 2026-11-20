@@ -64,7 +64,52 @@
   gap: var(--s-8);
   padding: var(--s-12) var(--s-16);
 }
-.cell.pub-field {
+.cell
+/* ---------- 集合地点：地图选点入口 ----------
+   原来这里是 input，用户要自己打地址；现在点开全屏地图选点。
+   视觉上沿用「行内字段」的语汇：左侧图钉、中间两行（地点名 + 完整地址）、
+   右侧 chevron 提示可点。 */
+.pub-place {
+  display: flex;
+  align-items: center;
+  gap: var(--s-12);
+  min-height: var(--h-input);
+  padding: var(--s-8) 0;
+  box-sizing: border-box;
+}
+.pub-place-ico {
+  flex: none;
+  width: var(--h-icon);
+  height: var(--h-icon);
+  color: var(--c-label-3);
+}
+.pub-place.has .pub-place-ico { color: var(--c-accent); }
+.pub-place-tx { flex: 1; min-width: 0; }
+.pub-place-main {
+  font-size: var(--t-subhead-size);
+  line-height: var(--t-subhead-lh);
+  color: var(--c-label-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.has .pub-place-main { color: var(--c-label); }
+.pub-place-sub {
+  margin-top: 2rpx;
+  font-size: var(--t-caption-1-size);
+  line-height: var(--t-caption-1-lh);
+  color: var(--c-label-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pub-place-chev {
+  flex: none;
+  width: 14rpx;
+  height: 24rpx;
+  color: var(--c-label-3);
+}
+.pub-field {
   align-items: center;
   gap: var(--s-12);
 }

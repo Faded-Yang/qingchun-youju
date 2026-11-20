@@ -252,6 +252,15 @@
   用户看到的就是「证明照片打不开」。正解：**由云函数代理取临时链接**
   （云函数跑在管理员权限下，不受存储规则限制），已加 `adminFileUrl` action（admin 档）。
   ⚠ 不要把 `verify/` 目录设成「所有用户可读」：里面是姓名/学号/人脸照片。
+- **发布组局的集合地点改为地图选点**（2026-11-20，pages/place-picker）：全屏 `<map>` +
+  中心图钉，拖动地图取 `getCenterLocation()` 后调 `regeo` 反查地址，确认后经
+  **eventChannel**（`wx.navigateTo({ events })` + `getOpenerEventChannel().emit`）回填发布页。
+  - 为什么不直接用 `wx.chooseLocation`：它要求在公众平台隐私指引额外声明 chooseLocation、
+    并在 app.json `requiredPrivateInfos` 登记，改配置要等后台生效；本页用 `<map>` +
+    已有的 `getLocation` 与 `regeo` 即可，交互完全可控。
+  - `regeo` 的返回是 `{ok:true,data:{hit:{address,...}}}`：services 层已解包一层，
+    页面里必须再取 `.hit`，否则 `address` 恒为空（踩过）。
+  - 有了经纬度后，`publish` 的 `lng/lat` 直接透传，服务端不再用文本去地理编码（位置更准）。
 - **「回定位」悬浮球不要跟随抽屉状态移动**（用户明确要求）：抽屉拖拽在 WXS 里做、没有 setData，
   按钮若靠 class 跟随就会在吸附瞬间跳一下；固定停在靠上的位置即可。
 
