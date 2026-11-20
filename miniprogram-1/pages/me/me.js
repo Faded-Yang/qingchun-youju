@@ -25,6 +25,8 @@ Page({
     unread: 0,
     unreadText: '',
     isAdmin: false,
+    // 非管理员但服务端开启了口令激活 → 「我的」页显示「管理员激活」入口
+    adminGate: false,
     version: config.VERSION || '',
     navScrolled: false,
     // 底部安全区，给 calc(var(--h-tabbar) + var(--safe-b, 0px)) 用
@@ -82,21 +84,17 @@ Page({
     }
   },
 
-  // 只有管理员才显示「管理中心」入口。非管理员会抛 NOT_ADMIN，属于正常分支，静默即可。
+  // adminMe 的 auth 档位是 user，非管理员也会正常返回（不抛 NOT_ADMIN），
+  // 返回体里带 passcodeEnabled：只有服务端配了口令，才给非管理员显示激活入口。
   async checkAdmin() {
     try {
       const r = await admin.adminMe()
       const isAdmin = !!(r && r.isAdmin)
-      if (isAdmin !== this.data.isAdmin) this.setData({ isAdmin })
+      const adminGate = !!(!isAdmin && r && r.passcodeEnabled)
+      if (isAdmin !== this.data.isAdmin || adminGate !== this.data.adminGate) {
+        this.setData({ isAdmin, adminGate })
+      }
     } catch (e) {}
-  },
-
-  // 长按页脚版本号 → 进管理端口令激活页。
-  // 为什么需要这条暗道：项目成员在小程序里的身份由 openid 决定，和公众平台的
-  // 「项目成员/管理员」两回事；他们默认不是应用内管理员，而「我的」页的管理中心
-  // 入口只对有权限的人显示 → 他们连激活页都进不去。
-  onAdminGate() {
-    wx.navigateTo({ url: '/pages/admin/admin' })
   },
 
   onScroll(e) {

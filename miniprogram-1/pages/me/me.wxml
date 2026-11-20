@@ -64,15 +64,34 @@
         ></list-item>
       </view>
 
-      <block wx:if="{{isAdmin}}">
+      <!-- 管理员入口：
+           ① 已是管理员 → 「管理中心」；
+           ② 还不是、但服务端开了口令激活 → 显示「管理员激活」，
+              点进去就是口令页（长按版本号那条暗道真机不好按，改成可见入口）。
+           注意：这里只是入口，真正的权限判定在云函数 isAdmin(openid)，
+           点进去没口令也什么都做不了，所以对普通用户暴露是安全的。 -->
+      <block wx:if="{{isAdmin || adminGate}}">
         <section-header title="其他"></section-header>
         <view class="list-group">
           <list-item
+            wx:if="{{isAdmin}}"
             variant="action"
             icon="i-shield"
             title="管理中心"
             tagText="管理员"
             tagTone="info"
+            arrow="{{true}}"
+            last="{{true}}"
+            data-url="/pages/admin/admin"
+            bind:tap="onMenu"
+          ></list-item>
+          <list-item
+            wx:else
+            variant="action"
+            icon="i-shield"
+            title="管理员激活"
+            tagText="需口令"
+            tagTone="gray"
             arrow="{{true}}"
             last="{{true}}"
             data-url="/pages/admin/admin"
@@ -93,7 +112,7 @@
         </button>
       </view>
 
-      <view class="me-about t-caption-2" bindlongpress="onAdminGate">青春有局 · v{{version}}</view>
+      <view class="me-about t-caption-2">青春有局 · v{{version}}</view>
     </view>
   </scroll-view>
 </view>
