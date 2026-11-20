@@ -84,29 +84,44 @@ Page({
   async lookup(lng, lat) {
     this._seq = (this._seq || 0) + 1
     const seq = this._seq
-    try {
-      // 注意两层结构：services 层已解包 { ok, data }，而 regeo 的 data 又是
-      // { hit: { address, province, city, district, township } }
-      const r = await geo.regeocode({ lng, lat })
-      if (seq !== this._seq) return // 过期响应丢掉
-      const d = (r && r.hit) || r || {}
-      const addr = d.address || ''
-      const patch = { address: addr }
-      // 用户没改过名字就跟着地址自动填，改过就不覆盖
-      if (!this._nameTouched) patch.name = this.autoName(addr, d)
-      this.setData(patch)
-    } catch (e) {
-      if (seq !== this._seq) return
-      this.setData({ locHint: '地址解析失败，但你仍然可以用这个位置' })
+    // 两件事并行：逆地理拿完整地址、周边 POI 拿「这是个什么地方」的名字
+    const [rg, poi] = await Promise.all([
+      geo.regeocode({ lng, lat }).catch(() => null),
+      geo.poiAround({ lng, lat, radius: 80 }).catch(() => null)
+    ])
+    if (seq !== this._seq) return // 过期响应丢掉
+
+    // regeo 的 data 是 { hit: {...} }（services 层已经解包过一层）
+    const d = (rg && rg.hit) || {}
+    const addr = d.address || ''
+    const patch = { address: addr, locHint: '' }
+
+    // 默认名字优先级：最近的 POI 名 > 从地址里截一个短名。
+    // 不能直接用「按 区/县/镇 切分取最后一段」——高德地址里常带「(丰台校区)」这种括号，
+    // 「校区」的「区」会被当成行政词，切出来只剩一个右括号（真机 bug）。
+    if (!this._nameTouched) {
+      const list = (poi && poi.list) || []
+      const near = list.filter((p) => p.name && (!p.distance || p.distance <= 120))[0]
+      patch.name = (near && near.name) || this.fallbackName(addr) || ''
     }
+    this.setData(patch)
   },
 
-  // 地址太长读不完整：取「区/街道 + 最后两段」，拼成一个人能看懂的名字
-  autoName(addr, d) {
-    if (!addr) return this.data.name
-    const parts = addr.split(/[区县市省]/).filter(Boolean)
-    const tail = parts.length ? parts[parts.length - 1] : addr
-    return String(tail || addr).slice(0, 20)
+  // 没有 POI 时的兜底：去掉括号补充，再取最后一个行政词之后的部分
+  fallbackName(addr) {
+    let s = String(addr || '').trim()
+    if (!s) return ''
+    s = s.replace(/[（(][^（()）]{0,30}[)）]/g, '')
+    const keys = ['街道', '自治区', '省', '市', '区', '县', '旗', '镇', '乡']
+    let idx = -1
+    for (let i = 0; i < keys.length; i++) {
+      const at = s.lastIndexOf(keys[i])
+      if (at >= 0 && at + keys[i].length > idx) idx = at + keys[i].length
+    }
+    let tail = idx >= 0 ? s.slice(idx) : s
+    tail = tail.replace(/^[\s（）()·,，、\-]+/, '').replace(/[\s（）()·,，、\-]+$/, '')
+    if (tail.length < 2) tail = s.replace(/^[\s（）()·,，、\-]+|[\s（）()·,，、\-]+$/g, '')
+    return tail.slice(0, 20)
   },
 
   onName(e) {
