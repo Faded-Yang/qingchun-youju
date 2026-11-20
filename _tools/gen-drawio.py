@@ -7,7 +7,8 @@ def esc(s):
     return html.escape(str(s), quote=True)
 
 class Page:
-    def __init__(self, name):
+    def __init__(self, name, pid='page-1'):
+        self.pid = pid
         self.name = name
         self.cells = []
         self.n = 1
@@ -35,12 +36,12 @@ class Page:
         return cid
     def xml(self):
         body = ''.join(self.cells)
-        return '<diagram name="%s" id="%s"><mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="2" value="%s" style="text;html=1;align=center;verticalAlign=middle;fontSize=18;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="20" y="0" width="900" height="30" as="geometry"/></mxCell>%s</root></mxGraphModel></diagram>' % (esc(self.name), esc(self.name + '-p'), esc(self.name), body)
+        return '<diagram name="%s" id="%s"><mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="2" value="%s" style="text;html=1;align=center;verticalAlign=middle;fontSize=18;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="20" y="0" width="900" height="30" as="geometry"/></mxCell>%s</root></mxGraphModel></diagram>' % (esc(self.name), esc(self.pid), esc(self.name), body)
 
 pages = []
 
 # ---------------- 1. 用例图 ----------------
-p = Page('图1-用例图')
+p = Page('图1-用例图', 'page-1')
 p.box(330, 95, 1250, 1140, '青春有局 · 校园组局小程序', 'rounded=0;dashed=1;html=1;verticalAlign=top;fontStyle=1;fontSize=14;')
 a_vis = p.actor(120, 210, '访客')
 a_stu = p.actor(120, 690, '认证学生')
@@ -68,7 +69,7 @@ p.edge(UC['push'], UC['msg'], '<<extend>>', 'endArrow=open;dashed=1;html=1;')
 pages.append(p)
 
 # ---------------- 2. 活动图 ----------------
-p = Page('图2-报名成团活动图')
+p = Page('图2-报名成团活动图', 'page-2')
 S = p.ellipse(360, 60, 240, 56, '开始：用户点击报名', extra='fillColor=#f5f5f5;')
 V = p.box(360, 160, 240, 96, '前置校验\u003cbr\u003e① 已登录 ② 已校园认证 ③ 组局存在\u003cbr\u003e④ 仅本校可见权限 ⑤ 状态 recruiting\u003cbr\u003e⑥ 非本人发布 ⑦ 未过开始时间 ⑧ 未重复报名', 'rounded=1;whiteSpace=wrap;html=1;')
 Z = p.ellipse(700, 170, 300, 76, '结束：未报名\u003cbr\u003eNOT_VERIFIED / NOT_FOUND / LOCKED\u003cbr\u003eACT_CLOSED / OWN_ACT / ACT_STARTED / DUP_JOIN', extra='fillColor=#f5f5f5;')
@@ -90,7 +91,7 @@ for a, b, lab in [(K, D1, ''), (D1, M, '是'), (D1, N, '否'), (M, O, ''), (N, O
 pages.append(p)
 
 # ---------------- 3. 逻辑视图 ----------------
-p = Page('图3-逻辑视图')
+p = Page('图3-逻辑视图', 'page-3')
 P = p.box(560, 60, 420, 60, 'pages/ · 15 个页面\u003cbr\u003e只做交互与渲染', 'rounded=1;whiteSpace=wrap;html=1;')
 B = p.box(60, 180, 260, 60, 'blocks/ · 复用块', 'rounded=1;whiteSpace=wrap;html=1;')
 C = p.box(350, 180, 260, 60, 'components/ · 基础组件', 'rounded=1;whiteSpace=wrap;html=1;')
@@ -108,7 +109,7 @@ for a, b in [(P,B),(P,C),(P,Svc),(P,St),(Svc,Api),(Svc,Err),(Api,CF),(CF,MW),(MW
 pages.append(p)
 
 # ---------------- 4. 物理视图 ----------------
-p = Page('图4-物理视图')
+p = Page('图4-物理视图', 'page-4')
 U = p.box(60, 200, 240, 70, '微信客户端\u003cbr\u003eiOS / Android', 'rounded=1;whiteSpace=wrap;html=1;')
 CF = p.box(420, 200, 300, 70, '云函数 gateway\u003cbr\u003eNode.js 运行时', 'rounded=1;whiteSpace=wrap;html=1;')
 DB = p.box(860, 100, 320, 80, '云数据库（10 个集合）\u003cbr\u003eusers / activities / messages / favorites\u003cbr\u003eadmins / chat_flags / chat_bans\u003cbr\u003eschools / verifies / verify_codes', 'shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;')
@@ -127,7 +128,7 @@ p.edge(U, MP, '原生能力', 'endArrow=block;html=1;')
 pages.append(p)
 
 # ---------------- 5. 运行视图（时序） ----------------
-p = Page('图5-运行视图-报名时序')
+p = Page('图5-运行视图-报名时序', 'page-5')
 parts = [('页面 pages/detail', 60), ('services/activity', 290), ('utils/api', 500), ('云函数 gateway', 710), ('middleware', 950), ('云数据库', 1180), ('消息 / 订阅消息', 1400)]
 ids = {}
 for name, x in parts:
@@ -148,10 +149,21 @@ for a, b, lab in msgs:
 pages.append(p)
 
 # ---------------- 合并成一个多页 drawio ----------------
-xml = '<mxfile host="app.diagrams.net" type="device" compressed="false">' + ''.join(pg.xml() for pg in pages) + '</mxfile>'
+def wrap(one):
+    return '<mxfile host="app.diagrams.net" type="device" compressed="false">' + one + '</mxfile>'
+
+# 合并版（多页，draw.io 底部页签切换）
+xml = wrap(''.join(pg.xml() for pg in pages))
 path = os.path.join(OUT, '校园组局-五张图.drawio')
 open(path, 'w', encoding='utf-8').write(xml)
-print('written', path, os.path.getsize(path))
+print('written', os.path.basename(path), os.path.getsize(path))
+
+# 单页版：每个文件只有一张图，避免「打开后只看到一页」的困惑
+for pg in pages:
+    one = wrap(pg.xml())
+    fp = os.path.join(OUT, pg.name + '.drawio')
+    open(fp, 'w', encoding='utf-8').write(one)
+    print('written', pg.name + '.drawio', os.path.getsize(fp))
 # 校验 XML
 import xml.dom.minidom as md
 md.parseString(xml.encode('utf-8'))

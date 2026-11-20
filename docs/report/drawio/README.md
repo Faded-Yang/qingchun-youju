@@ -1,45 +1,49 @@
 # draw.io 源文件（app.diagrams.net 可用）
 
-本目录是**可编辑的 draw.io 文件**，不是图片——导入后每个小人、椭圆、箭头都是独立图形，
-可以拖动、改字、改颜色、复制到答辩 PPT。
+**每张图都同时提供「单页文件」和「合并文件」**：
+如果你打开合并文件只看到一页，直接用下面**单页文件**即可（一张图一个文件，最省事）。
 
-## 文件
+## 文件清单
 
 | 文件 | 内容 |
 | --- | --- |
-| `校园组局-五张图.drawio` | 一个文件 **5 页**（底部页签切换）：用例图 / 活动图 / 逻辑视图 / 物理视图 / 运行时序图 |
+| `图1-用例图.drawio` | 标准 UML：小人 + 椭圆 + `<<include>>` / `<<extend>>` + 系统边界 |
+| `图2-报名成团活动图.drawio` | 动作/判定/起止，7 个真实错误码 |
+| `图3-逻辑视图.drawio` | 分层视图 |
+| `图4-物理视图.drawio` | 部署视图（含云数据库 10 集合） |
+| `图5-运行视图-报名时序.drawio` | 7 条生命线 + 13 条消息 |
+| `校园组局-五张图.drawio` | 上面 5 页合并成 1 个文件（draw.io 底部页签切换） |
+
+> ⚠ 合并文件打开后**页面在底部页签**（不是滚动到下面）。看不到页签就用单页文件。
 
 ## 怎么打开
 
-1. 浏览器打开 <https://app.diagrams.net>（无需登录，也可以先存到本地）
-2. 首页点 **Open Existing Diagram** → 选择本目录的 `.drawio` 文件（或直接把它拖进页面）
-3. 底部出现 5 个页签，逐页查看
-4. 想导出图片：**File → Export as → PNG / SVG / PDF**（SVG/PDF 是矢量，放 PPT/Word 不糊）
-
-> 也可以 `File → Save As` 存到 Google Drive / OneDrive / 本地，方便和组员协作。
+1. 浏览器打开 <https://app.diagrams.net>（免登录）
+2. **Open Existing Diagram** → 选 `.drawio` 文件（或直接把文件拖进页面）
+3. 想导出图片：**File → Export as → PNG / SVG / PDF**（SVG/PDF 是矢量，放 Word/PPT 不糊）
 
 ## 如果需要「粘贴代码」而不是导入文件
 
-- 单页粘贴：在 draw.io 里 **Extras → Edit Diagram**，粘贴某一页 `<mxGraphModel>…</mxGraphModel>` 的内容即可；
-- 也可以把本文件当纯文本打开，复制对应 `<diagram>` 里的 `<mxGraphModel>` 整段。
+在 draw.io 里 **Extras → Edit Diagram**，粘贴文件里 `<mxGraphModel>…</mxGraphModel>` 的整段内容即可。
 
-## 五页分别对应
+## 图元对应（方便你改）
 
-| 页 | 对应作业 | 画法 |
-| --- | --- | --- |
-| 图1-用例图 | 第 4 题 | 标准 UML：小人（`shape=umlActor`）+ 椭圆 + 虚线箭头 `<<include>>` / `<<extend>>` + 系统边界框 |
-| 图2-报名成团活动图 | 第 5 题 | 圆角矩形=动作、菱形=判定、椭圆=起止；异常分支汇总到「结束：未报名」并标注 7 个真实错误码 |
-| 图3-逻辑视图 | 第 7 题 | 分层：pages → blocks/components/services/store → utils/api → 云函数 → middleware → router → actions → lib |
-| 图4-物理视图 | 第 7 题 | 客户端 / 云函数 / 云数据库（10 集合）/ 云存储 / SMTP / 高德 / 订阅消息 |
-| 图5-运行视图-报名时序 | 第 7 题（选做） | 7 条生命线 + 13 条消息（含中间件链、写库、外呼） |
+| 元素 | draw.io 样式 |
+| --- | --- |
+| 参与者（小人） | `shape=umlActor` |
+| 用例 / 起止 | `ellipse` |
+| 判定 | `rhombus` |
+| 动作 | `rounded=1` 圆角矩形 |
+| 数据库 | `shape=cylinder3` 圆柱 |
+| include/extend | `endArrow=open;dashed=1` 虚线箭头 |
+| 系统边界 | `dashed=1` 虚线框 |
 
 ## 改图
 
-这些文件由 `_tools/gen-drawio.py` 生成（坐标写死在脚本里，便于和 SVG 版保持一致）。
-两种改法：
+两种方式：
 
 1. **直接在 draw.io 里改**（推荐）——改完另存，不回写脚本；
-2. **改脚本重生成**——改坐标或用例/节点表，跑：
+2. **改脚本重生成**——`_tools/gen-drawio.py` 里的坐标和节点表，改完跑：
 
 ```
 python _tools/gen-drawio.py
@@ -47,6 +51,6 @@ python _tools/gen-drawio.py
 
 ## 相关文件
 
-- 同内容的 PNG：`docs/report/figs/`（Word 用）
-- 同内容的 SVG（图1）：`docs/report/figs/图1-用例图.svg`
+- 同内容 PNG：`docs/report/figs/`（Word 用）
+- 同内容 SVG（图1）：`docs/report/figs/图1-用例图.svg`
 - 说明文档：`docs/report/组内分工参考包.md`
