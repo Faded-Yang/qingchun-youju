@@ -25,8 +25,6 @@ Page({
     unread: 0,
     unreadText: '',
     isAdmin: false,
-    // 非管理员但服务端开启了口令激活 → 「我的」页显示「管理员激活」入口
-    adminGate: false,
     version: config.VERSION || '',
     navScrolled: false,
     // 底部安全区，给 calc(var(--h-tabbar) + var(--safe-b, 0px)) 用
@@ -84,16 +82,12 @@ Page({
     }
   },
 
-  // adminMe 的 auth 档位是 user，非管理员也会正常返回（不抛 NOT_ADMIN），
-  // 返回体里带 passcodeEnabled：只有服务端配了口令，才给非管理员显示激活入口。
+  // 只有管理员才显示「管理中心」入口。非管理员属于正常分支，静默即可。
   async checkAdmin() {
     try {
       const r = await admin.adminMe()
       const isAdmin = !!(r && r.isAdmin)
-      const adminGate = !!(!isAdmin && r && r.passcodeEnabled)
-      if (isAdmin !== this.data.isAdmin || adminGate !== this.data.adminGate) {
-        this.setData({ isAdmin, adminGate })
-      }
+      if (isAdmin !== this.data.isAdmin) this.setData({ isAdmin })
     } catch (e) {}
   },
 
