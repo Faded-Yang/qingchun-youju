@@ -5,6 +5,7 @@ const store = require('../../store/index')
 const admin = require('../../services/admin')
 const insets = require('../../utils/insets')
 const share = require('../../utils/share')
+const config = require('../../config')
 
 // 认证状态 → 行尾胶囊。tone 交给 list-item 映射到设计系统的那套 tag-* 类，
 // 页面不再自己维护颜色类名（原来是 me-ok / me-wait / me-none 三块页面级样式）。
@@ -24,6 +25,7 @@ Page({
     unread: 0,
     unreadText: '',
     isAdmin: false,
+    version: config.VERSION || '',
     navScrolled: false,
     // 底部安全区，给 calc(var(--h-tabbar) + var(--safe-b, 0px)) 用
     safeBottom: 0
@@ -87,6 +89,14 @@ Page({
       const isAdmin = !!(r && r.isAdmin)
       if (isAdmin !== this.data.isAdmin) this.setData({ isAdmin })
     } catch (e) {}
+  },
+
+  // 长按页脚版本号 → 进管理端口令激活页。
+  // 为什么需要这条暗道：项目成员在小程序里的身份由 openid 决定，和公众平台的
+  // 「项目成员/管理员」两回事；他们默认不是应用内管理员，而「我的」页的管理中心
+  // 入口只对有权限的人显示 → 他们连激活页都进不去。
+  onAdminGate() {
+    wx.navigateTo({ url: '/pages/admin/admin' })
   },
 
   onScroll(e) {

@@ -93,7 +93,7 @@
         </button>
       </view>
 
-      <view class="me-about t-caption-2">青春有局 · v1.15.0</view>
+      <view class="me-about t-caption-2" bindlongpress="onAdminGate">青春有局 · v{{version}}</view>
     </view>
   </scroll-view>
 </view>
