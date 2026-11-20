@@ -11,7 +11,8 @@ text = open(SRC, encoding='utf-8').read()
 blocks = re.findall(chr(96)*3 + 'mermaid\n(.*?)' + chr(96)*3, text, re.S)
 CHROME = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
 SCALE = 2
-names = [('图1-用例图', 1600, 1900), ('图2-报名成团活动图', 1700, 2400), ('图3-逻辑视图', 1500, 900), ('图4-物理视图', 1100, 800), ('图5-运行视图-报名时序', 1900, 1200)]
+# 图1（用例图）由 gen-usecase-svg.py 用 SVG 精确排版生成，这里只渲染 mermaid 的四张
+names = [('图2-报名成团活动图', 1700, 2400), ('图3-逻辑视图', 1500, 900), ('图4-物理视图', 1100, 800), ('图5-运行视图-报名时序', 1900, 1200)]
 H = ('<!DOCTYPE html><html><head><meta charset="utf-8"><style>'
      'html,body{margin:0;padding:24px;background:#fff;font-family:"Microsoft YaHei","PingFang SC",sans-serif}'
      '.mermaid{display:flex;justify-content:center}.title{font-size:24px;font-weight:700;color:#1a1a1a;margin-bottom:16px;text-align:center}'
