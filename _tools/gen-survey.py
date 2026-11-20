@@ -451,7 +451,7 @@ for label, idx in (('Q19 现在找人一起活动最麻烦的地方', 43), ('Q20
     md('')
 
 md_text = '\n'.join(MD)
-open(os.path.join(BASE, 'docs', 'report', 'SURVEY.md'), 'w', encoding='utf-8').write(md_text)
+open(os.path.join(BASE, 'docs', 'report', '需求调查报告.md'), 'w', encoding='utf-8').write(md_text)
 print('md ok', len(md_text))
 
 # ---------------- Word ----------------
