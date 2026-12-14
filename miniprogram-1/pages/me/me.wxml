@@ -87,6 +87,22 @@
       <!-- 联系客服：微信官方客服会话（open-type="contact"），不需要后端。
            ⚠ 需要先在小程序后台「客服」里添加客服人员，否则点开会提示「暂未开通客服」。
            （公众平台 → 功能 → 客服 → 添加客服人员，2 分钟） -->
+      <!-- 活动物资收货地址：组局需要代买物资时填一次即可。
+           这里需要 wx.chooseAddress（微信收货地址接口），权限申请的使用场景截图即来自本页。 -->
+      <section-header title="组局设置"></section-header>
+      <view class="list-group">
+        <list-item
+          variant="action"
+          icon="i-pin"
+          title="活动物资收货地址"
+          sub="代买饮用水 / 道具 / 器材时使用"
+          arrow="{{true}}"
+          last="{{true}}"
+          data-url="/pages/address/address"
+          bind:tap="onMenu"
+        ></list-item>
+      </view>
+
       <section-header title="帮助"></section-header>
       <view class="list-group">
         <button class="cell me-contact" open-type="contact" hover-class="press" hover-start-time="0">

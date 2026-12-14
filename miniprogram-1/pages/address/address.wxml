@@ -1,0 +1,53 @@
+<view class="page" style="--safe-b: {{safeBottom}}px">
+  <navigation-bar title="活动物资收货地址" back="{{true}}"></navigation-bar>
+
+  <view class="ad-intro">
+    <view class="ad-intro-tx">组局需要代买饮用水、桌游道具或运动器材时，物资会寄到这里的地址。地址只用于本次活动的物资寄送，不会用于其他用途。</view>
+  </view>
+
+  <section-header title="收货地址"></section-header>
+  <view class="list-group">
+    <view wx:if="{{addr}}" class="ad-card" hover-class="press" hover-start-time="0" bindtap="choose">
+      <view class="ad-row">
+        <view class="i i-person ad-ico"></view>
+        <view class="ad-name">{{addr.userName}}</view>
+        <view class="ad-phone">{{addr.telNumber}}</view>
+      </view>
+      <view class="ad-detail">{{addr.fullAddress}}</view>
+      <view class="ad-tip">点击可重新选择</view>
+    </view>
+    <view wx:else class="ad-empty" hover-class="press" hover-start-time="0" bindtap="choose">
+      <view class="i i-pin ad-empty-ico"></view>
+      <view class="ad-empty-tx">还没有收货地址，点击选择</view>
+    </view>
+  </view>
+
+  <view class="ad-actions">
+    <view class="btn btn-filled" hover-class="press" hover-start-time="0" bindtap="choose">选择收货地址</view>
+    <view class="btn btn-plain ad-manual-btn" hover-class="press" hover-start-time="0" bindtap="manual">手动填写地址</view>
+  </view>
+
+  <!-- 手动填写：微信地址接口不可用（未授权 / 系统不支持）时的兜底 -->
+  <block wx:if="{{manualMode}}">
+    <section-header title="手动填写"></section-header>
+    <view class="list-group">
+      <view class="ad-field">
+        <view class="ad-label">收货人</view>
+        <input class="ad-input" placeholder="请填写姓名" placeholder-class="ad-ph" value="{{form.name}}" data-k="name" bindinput="onInput" />
+      </view>
+      <view class="ad-field">
+        <view class="ad-label">手机号</view>
+        <input class="ad-input" type="number" maxlength="11" placeholder="请填写手机号" placeholder-class="ad-ph" value="{{form.phone}}" data-k="phone" bindinput="onInput" />
+      </view>
+      <view class="ad-field">
+        <view class="ad-label">详细地址</view>
+        <input class="ad-input" placeholder="省市区 + 街道门牌" placeholder-class="ad-ph" value="{{form.detail}}" data-k="detail" bindinput="onInput" />
+      </view>
+    </view>
+    <view class="ad-actions">
+      <view class="btn btn-filled" hover-class="press" hover-start-time="0" bindtap="saveManual">保存地址</view>
+    </view>
+  </block>
+
+  <view class="ad-foot">物资寄送由组局发起人统一安排，地址仅对该组局可见。</view>
+</view>

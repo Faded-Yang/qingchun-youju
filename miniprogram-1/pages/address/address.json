@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "活动物资收货地址",
+  "usingComponents": {
+    "navigation-bar": "/components/navigation-bar/navigation-bar",
+    "section-header": "/blocks/section-header/index"
+  }
+}

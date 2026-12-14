@@ -14,7 +14,8 @@
     "pages/messages/messages",
     "pages/mylist/mylist",
     "pages/admin/admin",
-    "pages/chat/chat"
+    "pages/chat/chat",
+    "pages/address/address"
   ],
   "window": {
     "navigationBarTextStyle": "@navTxtStyle",

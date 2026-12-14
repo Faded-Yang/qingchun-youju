@@ -1,0 +1,100 @@
+/* =============================================================
+   活动物资收货地址
+   ============================================================= */
+.ad-intro {
+  margin: var(--s-12) var(--s-16) 0;
+  padding: var(--s-12) var(--s-16);
+  border-radius: var(--r-m);
+  background: var(--c-fill-2);
+}
+.ad-intro-tx {
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-lh);
+  color: var(--c-label-2);
+}
+
+.ad-card {
+  padding: var(--s-16);
+  box-sizing: border-box;
+}
+.ad-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-8);
+}
+.ad-ico {
+  flex: none;
+  width: var(--h-icon);
+  height: var(--h-icon);
+  color: var(--c-label-3);
+}
+.ad-name {
+  font-size: var(--t-subhead-size);
+  font-weight: var(--fw-600);
+  color: var(--c-label);
+}
+.ad-phone {
+  font-size: var(--t-footnote-size);
+  color: var(--c-label-2);
+  margin-left: auto;
+}
+.ad-detail {
+  margin-top: var(--s-8);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-lh);
+  color: var(--c-label-2);
+}
+.ad-tip {
+  margin-top: var(--s-8);
+  font-size: var(--t-caption-1-size);
+  color: var(--c-label-3);
+}
+
+.ad-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--s-32) var(--s-16);
+}
+.ad-empty-ico {
+  width: var(--comp-icon-empty);
+  height: var(--comp-icon-empty);
+  color: var(--c-label-3);
+}
+.ad-empty-tx {
+  margin-top: var(--s-8);
+  font-size: var(--t-footnote-size);
+  color: var(--c-label-3);
+}
+
+.ad-actions {
+  padding: var(--s-16);
+}
+.ad-manual-btn {
+  margin-top: var(--s-12);
+}
+
+.ad-field {
+  padding: var(--s-12) var(--s-16);
+  box-sizing: border-box;
+}
+.ad-label {
+  font-size: var(--t-caption-1-size);
+  color: var(--c-label-3);
+}
+.ad-input {
+  margin-top: var(--s-4);
+  height: var(--h-field);
+  font-size: var(--t-subhead-size);
+  color: var(--c-label);
+}
+.ad-ph {
+  color: var(--c-label-3);
+}
+
+.ad-foot {
+  padding: var(--s-8) var(--s-16) var(--s-32);
+  font-size: var(--t-caption-1-size);
+  line-height: var(--t-caption-1-lh);
+  color: var(--c-label-3);
+}
