@@ -68,6 +68,17 @@
           enable-overlooking="{{false}}"
           bindtap="openLocation"
         ></map>
+
+        <!-- 实时位置：组局开始前后，看看自己离集合点还有多远。
+             用到 startLocationUpdate + onLocationChange（前台、用户主动开启、可随时停止）。 -->
+        <view class="dt-live" hover-class="press" hover-start-time="0" bindtap="toggleLive">
+          <view class="i i-locate dt-live-ico"></view>
+          <view class="dt-live-tx">
+            <view class="dt-live-main">{{liveOn ? '正在共享实时位置' : '看看我离集合点还有多远'}}</view>
+            <view class="dt-live-sub">{{liveText || '开启后会持续更新你与集合点的距离，可随时停止'}}</view>
+          </view>
+          <view class="dt-live-btn">{{liveOn ? '停止' : '开启'}}</view>
+        </view>
       </view>
 
       <!-- 玩法说明 -->

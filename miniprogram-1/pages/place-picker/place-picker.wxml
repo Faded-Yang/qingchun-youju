@@ -52,5 +52,12 @@
       hover-start-time="0"
       bindtap="confirm"
     >就用这里</view>
+
+    <!-- 也支持走微信官方选点：地图选点（chooseLocation）/ 地标选择（choosePoi）。
+         两个接口未获批时会失败，这里全部降级为提示，不影响拖地图选点。 -->
+    <view class="pp-alt">
+      <view class="pp-alt-btn" hover-class="press" hover-start-time="0" bindtap="pickByWxMap">用微信地图选点</view>
+      <view class="pp-alt-btn" hover-class="press" hover-start-time="0" bindtap="pickByPoi">选择附近地标</view>
+    </view>
   </view>
 </view>

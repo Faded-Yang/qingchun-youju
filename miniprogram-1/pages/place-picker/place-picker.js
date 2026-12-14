@@ -129,6 +129,35 @@ Page({
     this.setData({ name: e.detail.value })
   },
 
+  // ---------- 微信官方选点 ----------
+  // wx.chooseLocation：打开微信地图，用户点选后返回经纬度 + 名称 + 地址
+  pickByWxMap() {
+    if (typeof wx.chooseLocation !== 'function') return
+    wx.chooseLocation({
+      success: (res) => {
+        this._lng = res.longitude
+        this._lat = res.latitude
+        this._nameTouched = true
+        this.setData({ address: res.address || '', name: res.name || '', ready: true })
+      },
+      fail: () => wx.showToast({ title: '微信地图选点暂不可用，可拖动地图选', icon: 'none' })
+    })
+  },
+
+  // wx.choosePoi：打开 POI 列表，适合选「体育馆 / 商场 / 门店」这类有名字的地点
+  pickByPoi() {
+    if (typeof wx.choosePoi !== 'function') return
+    wx.choosePoi({
+      success: (res) => {
+        this._lng = res.longitude
+        this._lat = res.latitude
+        this._nameTouched = true
+        this.setData({ address: res.address || '', name: res.name || '', ready: true })
+      },
+      fail: () => wx.showToast({ title: '地标选择暂不可用，可拖动地图选', icon: 'none' })
+    })
+  },
+
   // ---------- 确认 ----------
   confirm() {
     if (!this.data.ready) return wx.showToast({ title: '先在地图上选个位置', icon: 'none' })

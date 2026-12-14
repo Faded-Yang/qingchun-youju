@@ -44,7 +44,10 @@ Page({
     canLeave: false,
     canCancel: false,
     singlePage: false,
-    navScrolled: false
+    navScrolled: false,
+    // 实时位置（startLocationUpdate + onLocationChange）
+    liveOn: false,
+    liveText: ''
   },
 
   onLoad(options) {
@@ -62,6 +65,70 @@ Page({
   onShow() {
     share.enableMenu()
     if (this.data.id) this.load()
+  },
+
+  // 页面离开就停掉定位，不留后台常驻（审核也看这一点）
+  onHide() {
+    this.stopLive()
+  },
+
+  onUnload() {
+    this.stopLive()
+  },
+
+  // ---------- 实时位置：我离集合点还有多远 ----------
+  // 用 startLocationUpdate + onLocationChange 做前台持续定位：
+  // 只在本页可见、用户手动开启时运行，离开页面立即停止。坐标不上传服务端。
+  toggleLive() {
+    if (this.data.liveOn) return this.stopLive()
+    if (!wx.startLocationUpdate || !wx.onLocationChange) {
+      return wx.showToast({ title: '当前微信版本不支持实时位置', icon: 'none' })
+    }
+    wx.startLocationUpdate({
+      success: () => {
+        this.setData({ liveOn: true, liveText: '正在获取你的位置…' })
+        this._onLoc = (res) => this.updateLiveDist(res.latitude, res.longitude)
+        wx.onLocationChange(this._onLoc)
+        wx.getLocation({
+          type: 'gcj02',
+          success: (r) => this.updateLiveDist(r.latitude, r.longitude)
+        })
+      },
+      fail: (e) => {
+        const msg = String((e && e.errMsg) || '')
+        wx.showToast({ title: /auth|deny/i.test(msg) ? '没给定位权限' : '实时位置暂不可用', icon: 'none' })
+      }
+    })
+  },
+
+  stopLive() {
+    if (this._onLoc && wx.offLocationChange) wx.offLocationChange(this._onLoc)
+    this._onLoc = null
+    if (this.data.liveOn && wx.stopLocationUpdate) wx.stopLocationUpdate({})
+    if (this.data.liveOn) this.setData({ liveOn: false, liveText: '' })
+  },
+
+  updateLiveDist(la, ln) {
+    const lat = Number(this.data.lat)
+    const lng = Number(this.data.lng)
+    if (!la || !ln || !lat || !lng) return
+    const d = this.distanceMeters(ln, la, lng, lat)
+    let text
+    if (d < 80) text = '已到达集合点附近（约 ' + Math.round(d) + ' 米）'
+    else if (d < 1000) text = '距集合点约 ' + Math.round(d) + ' 米，步行 ' + Math.max(1, Math.round(d / 75)) + ' 分钟'
+    else text = '距集合点约 ' + (d / 1000).toFixed(1) + ' 公里'
+    if (text !== this.data.liveText) this.setData({ liveText: text })
+  },
+
+  // Haversine：两点间直线距离（米）
+  distanceMeters(lng1, lat1, lng2, lat2) {
+    const R = 6371000
+    const rad = (v) => (v * Math.PI) / 180
+    const dLat = rad(lat2 - lat1)
+    const dLng = rad(lng2 - lng1)
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2)
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
   },
 
   async load() {

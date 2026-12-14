@@ -95,3 +95,19 @@
 .pp-ph { color: var(--c-label-3); }
 .pp-ok { width: 100%; }
 .pp-ok.is-off { opacity: 0.45; }
+/* 微信官方选点的次要入口 */
+.pp-alt {
+  display: flex;
+  gap: var(--s-12);
+  margin-top: var(--s-12);
+}
+.pp-alt-btn {
+  flex: 1;
+  height: var(--h-button-sm);
+  line-height: var(--h-button-sm);
+  text-align: center;
+  border-radius: var(--r-m);
+  background: var(--c-fill-2);
+  color: var(--c-label-2);
+  font-size: var(--t-footnote-size);
+}

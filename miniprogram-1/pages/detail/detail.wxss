@@ -343,3 +343,42 @@ button.dt-share::after {
 .dt-sk-t + .dt-sk-l { margin-top: var(--s-12); }
 .dt-sk-l + .dt-sk-l { margin-top: var(--s-8); }
 .dt-sk-l2 { width: 45%; }
+
+/* ---------- 实时位置：我离集合点还有多远 ----------
+   仅本页可见、用户手动开启；用到 startLocationUpdate + onLocationChange。 */
+.dt-live {
+  display: flex;
+  align-items: center;
+  gap: var(--s-12);
+  margin-top: var(--s-12);
+  padding: var(--s-12);
+  border-radius: var(--r-m);
+  background: var(--c-fill-2);
+}
+.dt-live-ico {
+  flex: none;
+  width: var(--h-icon);
+  height: var(--h-icon);
+  color: var(--c-accent);
+}
+.dt-live-tx { flex: 1; min-width: 0; }
+.dt-live-main {
+  font-size: var(--t-subhead-size);
+  font-weight: var(--fw-600);
+  color: var(--c-label);
+}
+.dt-live-sub {
+  margin-top: 2rpx;
+  font-size: var(--t-caption-1-size);
+  color: var(--c-label-3);
+}
+.dt-live-btn {
+  flex: none;
+  padding: 0 var(--s-12);
+  height: var(--h-button-sm);
+  line-height: var(--h-button-sm);
+  border-radius: var(--r-full);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font-size: var(--t-footnote-size);
+}
