@@ -14,7 +14,7 @@ const config = {
   APPID: 'wxeabbdc7f0a798380',
 
   // 客户端展示用版本号（页脚/关于）。发版时改这一处。
-  VERSION: '1.15.17',
+  VERSION: '1.15.19',
 
   // ---- 订阅消息模板 ID（与云端 cloudfunctions/gateway/config.js 保持一致）----
   // 字段名规则：编号 = 关键词在模板中的位置，前缀 = 类型 → thing1 / time2 / thing3

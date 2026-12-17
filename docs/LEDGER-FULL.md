@@ -324,3 +324,18 @@
   看上去像几个小点。改成紧帖 viewBox（`0 0 7 12`）后才真的按 7×12dp 渲染。
 - **截图分辨率本轮是 330×711**（开发者工具窗口较小），看细节必须 `_tools/zoom.py` 放大 3.2 倍再判。
 
+
+### 2026-12-17 · 正式版提交被提示「接口未正确配置在 app.json」
+
+- 现象：提交正式版时微信弹「以下接口未正确配置在 app.json 文件中：wx.getFuzzyLocation」；
+  勾选协议可继续提交，但该能力线上不可用。
+- 原因：`getLocation` 与 `getFuzzyLocation` 在 `requiredPrivateInfos` 中**互斥**，只能二选一；
+  我们只声明了 `getLocation`，代码里却有 getFuzzyLocation 兜底调用。
+- 处理：**删掉 nearby.js 的 getFuzzyLocation 调用**（定位失败走「学校位置 → 默认城市」兜底，
+  该链路本来就在 locate() 的 catch 里）。
+- 同时把已获批的接口补进 `requiredPrivateInfos`（现为 6 项）：
+  `getLocation`、`chooseLocation`、`choosePoi`、`chooseAddress`、`startLocationUpdate`、`onLocationChange`。
+- 坑：`permission.scope.userLocation.desc` **上限 30 字**，超了上传会报
+  `80058 ... exceeds 30, word count: 34`（`desc` 是中文按字数算）。现在的值 21 字：
+  「展示附近组局、选择集合地点与计算集合点距离」。
+- 上传版本 1.15.19（1.15.18 是含 requiredPrivateInfos 修正的第一次上传）。

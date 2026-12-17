@@ -38,10 +38,10 @@
   },
   "permission": {
     "scope.userLocation": {
-      "desc": "用于在地图上展示你附近的组局活动"
+      "desc": "展示附近组局、选择集合地点与计算集合点距离"
     }
   },
-  "requiredPrivateInfos": ["getLocation"],
+  "requiredPrivateInfos": ["getLocation", "chooseLocation", "choosePoi", "chooseAddress", "startLocationUpdate", "onLocationChange"],
   "darkmode": true,
   "themeLocation": "theme.json",
   "style": "v2",

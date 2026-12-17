@@ -6,7 +6,7 @@
 ## 坐标
 - 根 `C:\Users\95959\WeChatProjects`，小程序 `miniprogram-1/`；AppID `wxeabbdc7f0a798380`
 - 云环境 `cloud1-d6gsbkl7h65486073`｜单入口云函数 `gateway`（39 action）
-- 上传 **1.15.13**；⚠ 体验版仍是 1.14.2（换版本只能后台「版本管理→选为体验版」，CLI 无接口）
+- 上传 **1.15.18**（正式版待提交审核）；体验版随上传实时更新（用户反馈）
 - 凭据 `gateway/config.local.js`（gitignore）；改主题 `node _tools/gen-tokens.js`
 
 ## 验证
@@ -29,8 +29,12 @@ pwsh -File _tools\shots.ps1 _shots\now  # 12 页截图（串行）
    验触摸用 `automation_element_action --action longpress`
 9. 同一节点别同时绑 `bindtap` 和 touch 手势：tap 抢事件会把抽屉 toggle 到另一端（一滑就弹顶）；
    点击判定放 WXS touchend（位移<2px 且时长<260ms）
+10. 定位隐私接口必须与 `app.json` 的 `requiredPrivateInfos` 一致：
+    `getLocation` 与 `getFuzzyLocation` 互斥（不能同时声明）；**代码里已删掉 getFuzzyLocation 调用**，
+    现在声明 6 项（getLocation / chooseLocation / choosePoi / chooseAddress / startLocationUpdate / onLocationChange）。
+    再调用未声明接口，提交审核会弹「接口未正确配置在 app.json」；不声明则线上能力不可用。
 
 ## 待办（P0）
-1. 1.15.13 真机验收：抽屉拖动/惯性、消息面板、认证审核弹层、深色模式
+1. 1.15.18 提交审核 → 发布（后台版本管理）；隐私保护指引需勾「位置信息」等已申请项
 2. `docs/report/` mermaid 图未渲染，答辩前用 mermaid.live 过一遍
 3. 真云 e2e（`gwtest/e2e-*.js`）未复跑

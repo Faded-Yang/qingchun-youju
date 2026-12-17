@@ -172,52 +172,25 @@ Page({
     this.locate()
   },
 
-  // 定位：精确位置（声明中）> 模糊位置（待公众平台批准）> 学校位置 > 默认城市
+  // 定位降级链：精确定位（getLocation）→ 学校位置 → 默认城市
   //
-  // 当前状态说明（重要）：
-  //   app.json 的 requiredPrivateInfos 里声明的是 getLocation（精确），
-  //   因为 getFuzzyLocation 还没通过公众平台的接口审核 —— 实测直接声明它会被
-  //   上传接口拒绝（-80424 [getFuzzyLocation] is not authorized）。
-  //   而微信规定这两个在 requiredPrivateInfos 里【互斥】，不能同时声明。
+  // ⚠ 这里**故意不再调用 wx.getFuzzyLocation**：
+  //   1) 微信规定 getLocation 与 getFuzzyLocation 在 app.json 的
+  //      requiredPrivateInfos 里【互斥】，不能同时声明；
+  //   2) 我们声明的是 getLocation（精确）；
+  //   3) 正式版提交时，代码里若出现未声明的 getFuzzyLocation，微信会弹
+  //      「接口未正确配置在 app.json 文件中」，勾继续则线上该能力不可用。
+  //   所以把模糊通道去掉，定位失败后走已有的「学校位置 → 默认城市」兜底。
   //
-  //   ⚠️ 等模糊定位批下来之后，切换只需两步：
-  //     ① app.json: ["getLocation"] → ["getFuzzyLocation"]
-  //     ② 下面 precise() 那段的调用换成 wx.getFuzzyLocation({ type: 'wgs84', ... })
-  //   页面逻辑不用动：locate() 里已经按 fuzzy 标志分好了两套展示
-  //   （模糊时不画用户圆点、缩放 11 级、半径自动放到 50km）。
-  //
-  // 坐标说明：getLocation 用 gcj02（火星坐标，高德同为这套，可直接用）；
-  // getFuzzyLocation 只支持 wgs84，两者在国内差约 300-500 米 —— 而模糊定位
-  // 本身精度就是公里级，这点偏差在误差内，所以不做坐标转换（转换写错更糟）。
+  // 坐标说明：getLocation 用 gcj02（火星坐标，高德同为这套，可直接用）。
   getLocation() {
-    const precise = () =>
-      new Promise((resolve, reject) => {
-        wx.getLocation({
-          type: 'gcj02',
-          success: (res) => resolve({ lng: res.longitude, lat: res.latitude, fuzzy: false }),
-          fail: (err) => reject(Object.assign(new Error('定位失败'), { errMsg: (err && err.errMsg) || '' }))
-        })
+    return new Promise((resolve, reject) => {
+      wx.getLocation({
+        type: 'gcj02',
+        success: (res) => resolve({ lng: res.longitude, lat: res.latitude, fuzzy: false }),
+        fail: (err) => reject(Object.assign(new Error('定位失败'), { errMsg: (err && err.errMsg) || '' }))
       })
-
-    const fuzzy = () =>
-      new Promise((resolve, reject) => {
-        if (typeof wx.getFuzzyLocation !== 'function') {
-          return reject(Object.assign(new Error('定位失败'), { errMsg: '当前基础库不支持模糊定位（需 2.25.0 及以上）' }))
-        }
-        wx.getFuzzyLocation({
-          type: 'wgs84',
-          success: (res) => resolve({ lng: res.longitude, lat: res.latitude, fuzzy: true }),
-          fail: (err) => reject(Object.assign(new Error('定位失败'), { errMsg: (err && err.errMsg) || '' }))
-        })
-      })
-
-    return precise().catch((e1) =>
-      fuzzy().catch((e2) => {
-        // 两条路都不通就把更具体的原因抛出去（精确定位的报错信息量通常更大）
-        const msg = (e1 && e1.errMsg) || (e2 && e2.errMsg) || ''
-        throw Object.assign(new Error('定位失败'), { errMsg: msg })
-      })
-    )
+    })
   },
 
   async regeoHint(pos) {

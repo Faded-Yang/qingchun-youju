@@ -14,7 +14,9 @@
 > | `_research/ARCHITECTURE.md` | 想继续重构时读，含「为什么不做某些事」 |
 > | `_research/PAGE-PLAN.md` | 想新增/改写页面时读，含页面→内容块的映射与已知坑 |
 >
-> 最后更新：2026-10-19。代码状态：**UI v4（Apple 系）已完成并通过截图复核**。
+> 最后更新：2026-12-17。代码状态：**v5（Apple 系）已上传 1.15.18**，等正式版审核。
+> 本轮（12-17）改动：移除 `wx.getFuzzyLocation` 调用（与 `getLocation` 互斥、提交审核被提示未配置）；
+> `requiredPrivateInfos` 补齐 6 个已获批接口；`permission.scope.userLocation.desc` 更新。详见 `docs/LEDGER-FULL.md` 末尾。
 
 ---
 
@@ -28,9 +30,9 @@
 | AppID | `wxeabbdc7f0a798380` |
 | 云开发环境 | `cloud1-d6gsbkl7h65486073` |
 | 项目根 | `C:\Users\95959\WeChatProjects`（小程序在 `miniprogram-1/`） |
-| 页面数 | 14 |
+| 页面数 | 16 |
 | 代码量 | 小程序端约 10.9k 行 + 云函数约 2.9k 行 |
-| 最新**已上传**体验版 | **1.14.2**（v4 代码**尚未上传**，见 §3） |
+| 最新**已上传**版本 | **1.15.18**（体验版随上传实时更新；正式版待审核） |
 | 微信开发者工具 | 已导入该项目，CLI 可用（`wechatide`、`cli.bat`） |
 
 **产品红线**（写进了认证备注和隐私指引，不要改动）：
