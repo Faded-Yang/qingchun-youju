@@ -174,13 +174,13 @@ Page({
 
   // 定位降级链：精确定位（getLocation）→ 学校位置 → 默认城市
   //
-  // ⚠ 这里**故意不再调用 wx.getFuzzyLocation**：
-  //   1) 微信规定 getLocation 与 getFuzzyLocation 在 app.json 的
-  //      requiredPrivateInfos 里【互斥】，不能同时声明；
+  // ⚠ 这里**故意不再调用模糊定位接口**（此前它是精确定位失败后的备选）：
+  //   1) 微信规定「精确」与「模糊」两种定位在 app.json 的 requiredPrivateInfos 里
+  //      【互斥】，只能声明其中一个；
   //   2) 我们声明的是 getLocation（精确）；
-  //   3) 正式版提交时，代码里若出现未声明的 getFuzzyLocation，微信会弹
+  //   3) 正式版提交时，代码里若出现未声明的定位接口，微信会弹
   //      「接口未正确配置在 app.json 文件中」，勾继续则线上该能力不可用。
-  //   所以把模糊通道去掉，定位失败后走已有的「学校位置 → 默认城市」兜底。
+  //   所以把模糊通道整个去掉，定位失败后走已有的「学校位置 → 默认城市」兜底。
   //
   // 坐标说明：getLocation 用 gcj02（火星坐标，高德同为这套，可直接用）。
   getLocation() {

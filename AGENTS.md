@@ -6,7 +6,7 @@
 ## 坐标
 - 根 `C:\Users\95959\WeChatProjects`，小程序 `miniprogram-1/`；AppID `wxeabbdc7f0a798380`
 - 云环境 `cloud1-d6gsbkl7h65486073`｜单入口云函数 `gateway`（39 action）
-- 上传 **1.15.18**（正式版待提交审核）；体验版随上传实时更新（用户反馈）
+- 上传 **1.15.20**（正式版待提交审核）；体验版随上传实时更新（用户反馈）
 - 凭据 `gateway/config.local.js`（gitignore）；改主题 `node _tools/gen-tokens.js`
 
 ## 验证
@@ -35,6 +35,6 @@ pwsh -File _tools\shots.ps1 _shots\now  # 12 页截图（串行）
     再调用未声明接口，提交审核会弹「接口未正确配置在 app.json」；不声明则线上能力不可用。
 
 ## 待办（P0）
-1. 1.15.18 提交审核 → 发布（后台版本管理）；隐私保护指引需勾「位置信息」等已申请项
+1. 1.15.20 提交审核 → 发布（后台版本管理）；隐私保护指引需勾「位置信息」等已申请项
 2. `docs/report/` mermaid 图未渲染，答辩前用 mermaid.live 过一遍
 3. 真云 e2e（`gwtest/e2e-*.js`）未复跑
