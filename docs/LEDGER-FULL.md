@@ -379,3 +379,15 @@
   - 申请函公证指引 kf.qq.com/faq/180831mmyAJZ180831nE7jqE.html（含「哪些情况可不公证」）
 - 若走新 AppID：改 config.js 的 APPID / CLOUD_ENV、project.config.json 的 appid、
   新建云开发环境、重新部署 gateway 云函数、重新申请接口权限。
+
+
+### 2026-12-20 · 第7–13题交付 + GitHub 通道中断的补推办法
+
+- 第 7–13 题交付在 `docs/report/第7-13题/`（README 为索引）；组员 4 人：韩春晓、张颖、沈绍涵、廖袁琳（互评表已回填，学号/角色待补）。
+- 新图：图6 开发视图 / 图7 类图 / 图8 ER 图；新增 `_tools/unittest/`（98 用例）。
+- GitHub 仓库 https://github.com/Faded-Yang/qingchun-youju 。**github.com:443 的 git 通道当时不通**，
+  api.github.com 可用 → 用 REST contents API（带 PAT，从 ~/.dsh/cordis.patch.yml 读）补推了最后 5 个文件，
+  远端内容与本地 21390ab 一致（blob sha 比对 MATCH），但提交历史分叉：
+  本地 master=21390ab；远端 master 在其上叠了 API 产生的若干 commit（末位 90ffc0d）。
+  **网络恢复后：`git fetch origin && git reset --hard origin/master` 对齐**（内容相同，不丢东西）。
+- `_tools/gwtest/routes.js` 已修 38→39 action，`routes.js` 全过；`TESTCASES.md` 顶部加了 178 条实跑注。
