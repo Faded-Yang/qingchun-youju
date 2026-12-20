@@ -1,0 +1,24 @@
+flowchart TB
+  subgraph MP["① miniprogram-1/ · 小程序端（WXML / WXSS / JS）"]
+    direction LR
+    P["pages/ · 16 个页面"] --> S["services/ · 6 个领域服务"] --> U["utils/api.js · 唯一云函数出口"]
+    P --> BC["blocks/ 7 个复用块 + components/ 基础组件"]
+    P --> ST["store/ 全局状态 · styles/ 设计令牌"]
+  end
+
+  subgraph CF["② cloudfunctions/gateway/ · 单入口云函数（Node.js）"]
+    direction LR
+    IDX["index.js"] --> MW["middleware/ · logger → ratelimit → auth → validate"] --> RT["router.js · 39 action"] --> ACT["actions/ · 6 个业务模块"] --> LIB["lib/ · db / user / amap / mailer / notify / format / studentno"]
+  end
+
+  subgraph ENG["③ 工程化 · 配置 · 文档"]
+    direction LR
+    TOOLS["_tools/ · check-all · gwtest(178) · gen-tokens · gen-report · shots"]
+    CFG["app.json · project.config.json · config.js"]
+    DOCS["docs/ · HANDOFF · LEDGER · report"]
+  end
+
+  U -->|wx.cloud.callFunction| IDX
+  CFG --> MP
+  TOOLS -.->|静态门禁 / 差分测试| MP
+  TOOLS -.->|静态门禁 / 差分测试| CF

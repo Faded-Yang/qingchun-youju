@@ -145,5 +145,6 @@ $cli = "C:\Program Files (x86)\Tencent\微信web开发者工具\cli.bat"
 | 接手这个项目 | [docs/HANDOFF.md](docs/HANDOFF.md) |
 | 某个坑以前怎么解决的 | [docs/LEDGER-FULL.md](docs/LEDGER-FULL.md)（按关键词搜） |
 | 写课程报告 / 做 PPT | [miniprogram-1/开发文档.md](miniprogram-1/开发文档.md) + [docs/report/](docs/report/) |
+| **第 7–13 题作业交付** | [docs/report/第7-13题/README.md](docs/report/第7-13题/README.md)（体系结构 / 界面设计 / 详细设计 / 数据模型 / 单元测试 / git / 组内互评） |
 | 改 UI 前 | [_research/DESIGN-SPEC.md](_research/DESIGN-SPEC.md) |
 | 改架构前 | [_research/ARCHITECTURE.md](_research/ARCHITECTURE.md)（含「为什么不做某些事」） |

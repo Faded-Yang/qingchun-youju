@@ -1,0 +1,150 @@
+erDiagram
+    %% 图8：青春有局数据模型 E-R 图（10 个集合 + 2 个内嵌值对象）
+    %% 实线/虚线：无物理外键，全部用 .. 表示「应用层保证的逻辑引用」
+    USERS["用户 users"] {
+        string _id PK "= openid"
+        string openid "同 _id"
+        string nick "昵称"
+        string school "当前学校（派生）"
+        string verifyStatus "认证状态"
+        array verifications "多条认证记录（内嵌）"
+        object subMap "订阅消息配额"
+        array mailBlocked "不可用邮箱名单"
+        number createdAt "建档时间"
+        number lastLoginAt "最近登录"
+    }
+
+    ACTIVITIES["组局 activities"] {
+        string _id PK "自动 ID"
+        string _openid FK "发布者 openid"
+        string type "8 类玩法"
+        string title "标题 ≤24 字"
+        string location "集合地点"
+        number startTime "开始时间"
+        number needNum "需要人数 2~50"
+        object cost "mode + amount"
+        string school FK "发起者学校全称"
+        string visibility "public | school"
+        object owner "发布者快照"
+        array participants "参与者快照[]"
+        number count "冗余 = 数组长度"
+        string status "recruiting|matched|cancelled"
+        number createdAt
+    }
+
+    MESSAGES["站内消息 messages"] {
+        string _id PK
+        string to FK "接收者 openid"
+        string title "标题 ≤40"
+        string content "正文 ≤120"
+        string actId FK "关联组局（可空）"
+        boolean read "已读标记"
+        number createdAt
+    }
+
+    SCHOOLS["学校计数 schools"] {
+        string _id PK "学校全称"
+        string school "同 _id"
+        number users "认证人数（近似）"
+        number acts "发布局数（近似）"
+    }
+
+    CHAT["群聊消息 chat"] {
+        string _id PK "自动 ID"
+        string roomId FK "组局 _id（一个局一间房）"
+        string from FK "发送者 openid"
+        array members "成员 openid 快照"
+        string nick "昵称快照"
+        string avatar "头像快照"
+        string text "正文 ≤200"
+        number createdAt
+    }
+
+    CHAT_BANS["禁言 chat_bans"] {
+        string _id PK, FK "= openid"
+        string openid "同 _id"
+        number until "解禁时间戳"
+        string reason "理由 ≤60 字"
+        string by FK "操作管理员 openid"
+        number updatedAt
+    }
+
+    CHAT_FLAGS["违规留痕 chat_flags"] {
+        string _id PK
+        string roomId FK "组局 _id"
+        string from FK "发送者 openid"
+        string nick "昵称快照"
+        string text "被拦截正文"
+        number label "违规类别"
+        string suggest "处理建议"
+        number createdAt
+    }
+
+    VERIFY_CODES["验证码 verify_codes"] {
+        string _id PK
+        string openid FK "申请者"
+        string email "目标邮箱（小写）"
+        string code "6 位数字"
+        boolean used "是否已消费"
+        boolean mismatch "邮箱≠学号 标记"
+        number createdAt "生成时间"
+        number usedAt "消费时间"
+    }
+
+    VERIFIES["认证申请 verifies"] {
+        string _id PK
+        string openid FK "申请者"
+        string name "真实姓名"
+        string school "学校全称"
+        string studentNo "学号"
+        string major "专业"
+        string photo "证件照 URL"
+        string way "认证方式 key"
+        string status "恒为 pending"
+        number createdAt
+    }
+
+    ADMINS["管理员 admins"] {
+        string _id PK, FK "= openid"
+        string openid "同 _id"
+        string nick "激活时昵称快照"
+        number activatedAt "激活时间"
+    }
+
+    PARTICIPANT["报名快照 Participant（内嵌）"] {
+        string openid FK "用户"
+        string nick "昵称快照"
+        string avatar "头像快照"
+        string school "学校快照"
+        number joinedAt "报名时间"
+    }
+
+    VERIFICATION["认证记录 Verification（内嵌）"] {
+        string school "同校唯一（按校 upsert）"
+        string studentNo "学号"
+        string name "姓名"
+        string way "认证方式 key"
+        string status "pending|verified|rejected"
+        number at "提交时间"
+        number verifiedAt "通过时间"
+        string rejectReason "驳回理由"
+    }
+
+    %% ---------- 关系与基数 ----------
+    USERS ||..o{ ACTIVITIES : "发布 1:N"
+    USERS }o..o{ ACTIVITIES : "报名 M:N（participants 快照）"
+    USERS ||..o{ MESSAGES : "接收 1:N"
+    ACTIVITIES |o..o{ MESSAGES : "关联 actId（可空）"
+    USERS ||..o{ CHAT : "发言 1:N"
+    ACTIVITIES ||..o{ CHAT : "房间 roomId 1:N"
+    USERS ||..o{ CHAT_FLAGS : "发送 1:N"
+    ACTIVITIES ||..o{ CHAT_FLAGS : "房间 roomId 1:N"
+    USERS ||..o| CHAT_BANS : "被禁言 1:0..1"
+    USERS ||..o| ADMINS : "成为管理员 1:0..1"
+    USERS ||..o{ VERIFY_CODES : "申请 1:N"
+    USERS ||..o{ VERIFIES : "提交 1:N"
+    USERS ||..o{ PARTICIPANT : "报名人 1:N"
+    ACTIVITIES ||..o{ PARTICIPANT : "内嵌 1:N"
+    USERS ||..o{ VERIFICATION : "内嵌 1:N"
+    SCHOOLS |o..o{ USERS : "当前学校 0..1:N"
+    SCHOOLS |o..o{ ACTIVITIES : "同校 0..1:N"

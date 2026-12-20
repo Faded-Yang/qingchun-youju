@@ -5,7 +5,7 @@
 // 比如有人把 publish 的 auth 从 verified 改成 user，行为在差分测试里
 // 只在「未认证用户发布」那一个用例上才会暴露（而那个用例恰好覆盖了）。
 // 这个测试把「路由表本身」当成断言对象，把这类错误钉死在原地：
-//   · 38 个 action 一个不多一个不少
+//   · 39 个 action 一个不多一个不少
 //   · 每个高风险 action 的 auth 档位是预期的那一档
 //   · 每个 action 的 handler 都是函数、module 字段指向真实模块
 //   · 该有 schema 的 action 确实有，且规则顺序符合预期
@@ -32,7 +32,7 @@ const EXPECT_AUTH = {
   geoCode: 'none', regeo: 'none', poiAround: 'none', nearbyActs: 'user',
   chatRoom: 'user', chatPull: 'openid', chatSend: 'user',
   adminMe: 'user', adminActivate: 'user',
-  adminOverview: 'admin', adminVerifications: 'admin', adminSubCheck: 'admin',
+  adminOverview: 'admin', adminVerifications: 'admin', adminFileUrl: 'admin', adminSubCheck: 'admin',
   adminReview: 'admin', adminActs: 'admin', adminCancelAct: 'admin',
   adminFlags: 'admin', adminBans: 'admin', adminBan: 'admin', adminUnban: 'admin'
 }
@@ -53,7 +53,7 @@ console.log('  路由表 ' + names.length + ' 个，期望 ' + expected.length +
 if (names.length !== expected.length) fail('数量不一致')
 names.filter((n) => expected.indexOf(n) < 0).forEach((n) => fail('多出来的 action: ' + n))
 expected.filter((n) => names.indexOf(n) < 0).forEach((n) => fail('缺失的 action: ' + n))
-if (names.length === expected.length) ok('38 个 action 完全对齐')
+if (names.length === expected.length) ok('39 个 action 完全对齐')
 
 head('2) auth 档位')
 let authBad = 0
@@ -62,7 +62,7 @@ expected.forEach((n) => {
   if (!r) return
   if (r.auth !== EXPECT_AUTH[n]) { fail(n + ' 的 auth 是 ' + r.auth + '，期望 ' + EXPECT_AUTH[n]); authBad++ }
 })
-if (!authBad) ok('38 个 action 的 auth 档位全部符合预期')
+if (!authBad) ok('39 个 action 的 auth 档位全部符合预期')
 
 head('3) handler / module / legacy')
 let hBad = 0
@@ -109,7 +109,7 @@ const EXPECT_NO_RATE = [
   'myMessages', 'unreadCount', 'readMessages', 'schoolStats',
   'geoCode', 'regeo', 'poiAround', 'nearbyActs',
   'chatRoom', 'chatPull',
-  'adminMe', 'adminOverview', 'adminVerifications', 'adminActs', 'adminFlags', 'adminBans'
+  'adminMe', 'adminOverview', 'adminVerifications', 'adminFileUrl', 'adminActs', 'adminFlags', 'adminBans'
 ]
 const armed = names.filter((n) => router.routes[n].rate).sort()
 console.log('  开启频控 ' + armed.length + ' 个: ' + armed.join(' '))

@@ -1,0 +1,218 @@
+classDiagram
+    direction TB
+    %% 图7：青春有局领域类图（属性和方法名均取自 gateway 的 actions / lib 实际代码）
+    %% 标注 <<entity>> / <<value object>>；实体类名右侧为中文名，括号内为集合或所在字段
+
+        class User["User · 用户（users）"] {
+            <<entity>>
+            +string _id
+            +string openid
+            +string nick
+            +string avatar
+            +string school
+            +string verifyStatus
+            +string eduMail
+            +array~Verification~ verifications
+            +object subMap
+            +array~string~ mailBlocked
+            +number createdAt
+            +number lastLoginAt
+            +login() profile
+            +getProfile() profile
+            +updateProfile(p) profile
+            +verify(p) result
+            +verifyOptions(school) options
+            +sendEduCode(p) sent
+            +reportSubs(tmpls) done
+        }
+
+        class Verification["Verification · 认证记录（users.verifications[]）"] {
+            <<value object>>
+            +string school
+            +string studentNo
+            +string name
+            +string major
+            +string way
+            +string wayText
+            +string photo
+            +string status
+            +number at
+            +number verifiedAt
+            +string rejectReason
+        }
+
+        class VerifyCode["VerifyCode · 验证码（verify_codes）"] {
+            <<entity>>
+            +string _id
+            +string openid
+            +string email
+            +string code
+            +boolean used
+            +boolean mismatch
+            +number createdAt
+            +number usedAt
+        }
+
+        class VerifyApplication["VerifyApplication · 审核申请（verifies）"] {
+            <<entity>>
+            +string _id
+            +string openid
+            +string name
+            +string school
+            +string studentNo
+            +string major
+            +string photo
+            +string way
+            +string status
+            +number createdAt
+        }
+
+        class Admin["Admin · 管理员（admins）"] {
+            <<entity>>
+            +string _id
+            +string openid
+            +string nick
+            +number activatedAt
+            +adminMe() result
+            +adminActivate(passcode) result
+            +adminOverview() stats
+            +adminReview(p) done
+            +adminCancelAct(p) done
+            +adminBan(p) done
+            +adminUnban(openid) done
+            +adminFlags(p) list
+        }
+
+        class Activity["Activity · 组局（activities）"] {
+            <<entity>>
+            +string _id
+            +string _openid
+            +string type
+            +string title
+            +string location
+            +number startTime
+            +number needNum
+            +object cost
+            +array~string~ tags
+            +string school
+            +string visibility
+            +OwnerSnapshot owner
+            +array~Participant~ participants
+            +number count
+            +string status
+            +number matchedAt
+            +number createdAt
+            +publish(p) id
+            +list(p) list
+            +detail(id) detail
+            +join(p) result
+            +leave(p) result
+            +cancel(p) done
+            +mine(p) list
+            +nearbyActs(p) list
+        }
+
+        class OwnerSnapshot["OwnerSnapshot · 发布者快照（activities.owner）"] {
+            <<value object>>
+            +string openid
+            +string nick
+            +string avatar
+            +string school
+        }
+
+        class Participant["Participant · 参与者快照（activities.participants[]）"] {
+            <<value object>>
+            +string openid
+            +string nick
+            +string avatar
+            +string school
+            +number joinedAt
+        }
+
+        class Message["Message · 站内消息（messages）"] {
+            <<entity>>
+            +string _id
+            +string to
+            +string title
+            +string content
+            +string actId
+            +boolean read
+            +number createdAt
+            +addMessage(to, title, content, actId) void
+            +myMessages(page) list
+            +unreadCount() count
+            +readMessages() done
+        }
+
+        class ChatMessage["ChatMessage · 群聊消息（chat）"] {
+            <<entity>>
+            +string _id
+            +string roomId
+            +string from
+            +string nick
+            +string avatar
+            +string text
+            +array~string~ members
+            +number createdAt
+            +chatRoom(actId) room
+            +chatPull(actId, since) list
+            +chatSend(actId, text) msg
+            +roomOf(actId, openid) room
+        }
+
+        class ChatFlag["ChatFlag · 违规留痕（chat_flags）"] {
+            <<entity>>
+            +string _id
+            +string roomId
+            +string from
+            +string nick
+            +string text
+            +number label
+            +string suggest
+            +number createdAt
+            +adminFlags(page) list
+        }
+
+        class ChatBan["ChatBan · 禁言（chat_bans）"] {
+            <<entity>>
+            +string _id
+            +string openid
+            +number until
+            +string reason
+            +string by
+            +number updatedAt
+            +checkBan(openid) ban
+            +adminBans() list
+            +adminBan(p) done
+            +adminUnban(openid) done
+        }
+
+        class School["School · 学校计数（schools）"] {
+            <<entity>>
+            +string _id
+            +string school
+            +number users
+            +number acts
+            +schoolCircles(limit) list
+            +schoolStats(school) stats
+            +schoolIncr(field) void
+        }
+
+    %% ---------- 类之间的关系 ----------
+    User "1" *-- "0..*" Verification : verifications[] 内嵌
+    User "1" --> "0..*" VerifyCode : 申请验证码
+    User "1" --> "0..*" VerifyApplication : 提交审核
+    User "1" --> "0..1" Admin : 激活为管理员
+    User "1" --> "0..1" ChatBan : 被禁言（_id=openid）
+    User "1" --> "0..*" Message : 接收 to
+    User "1" --> "0..*" ChatMessage : 发言 from
+    User "1" --> "0..*" ChatFlag : 违规 from
+    User "1" --> "0..*" Activity : 发布 owner
+    User "0..*" --> "0..*" Activity : 报名 participants 快照
+    Activity "1" *-- "1" OwnerSnapshot : owner
+    Activity "1" *-- "0..*" Participant : participants[]
+    Activity "1" --> "0..*" ChatMessage : roomId
+    Activity "1" --> "0..*" ChatFlag : roomId
+    Activity "1" --> "0..*" Message : actId（可空）
+    User "0..*" --> "0..1" School : 当前学校 school
+    Activity "0..*" --> "0..1" School : 同校 school
