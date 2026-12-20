@@ -27,7 +27,7 @@ ws['A2'] = '青春有局 · 校园组局小程序 ｜ 第 16 组 ｜ 2026-12'
 ws['A2'].font = Font(size=11, color='666666')
 rows = [
  ('题目要求', '完成组内互评，互评要体现差异性，每个人给其他人打分不可分数相同。'),
- ('怎么用', '① 在「2-组员名单」填 5 位组员的姓名 / 学号 / 角色 → ② 在「3-互评打分」每个评分人给其他组员逐项打分（总分自动算） → ③ 在「4-汇总」看每人平均分 → ④ 把本文件另存为「第13题-组内互评表-填好的.xlsx」提交。'),
+ ('怎么用', '① 在「2-组员名单」填 4 位组员的姓名 / 学号 / 角色 → ② 在「3-互评打分」每个评分人给其他组员逐项打分（总分自动算） → ③ 在「4-汇总」看每人平均分 → ④ 把本文件另存为「第13题-组内互评表-填好的.xlsx」提交。'),
  ('硬规则', '同一评分人给其他组员的总分必须互不相同（建议相邻两人至少差 2 分）。自评不打分，不计入汇总。'),
  ('评分维度（合计 100）', '贡献度 15 ｜ 任务完成度 30 ｜ 代码 / 文档质量 25 ｜ 协作沟通 20 ｜ 态度与责任感 10'),
  ('打分建议', '优秀 85–100 ｜ 良好 75–84 ｜ 合格 60–74。先按「谁干得多、谁干得好」排出顺序，再给分数；不要全部给 90 分。'),
@@ -45,9 +45,9 @@ ws2 = wb.create_sheet('2-组员名单')
 ws2['A1'] = '① 组员名单（把占位文字换成真实姓名 / 学号）'
 ws2['A1'].font = Font(bold=True, size=14)
 head(ws2, 3, ['序号', '姓名', '学号', '组内角色', '主要分工'], [8, 16, 18, 16, 46])
-names = ['成员A', '成员B', '成员C', '成员D', '成员E']
-roles = ['组长 / 产品', '前端开发', '前端开发', '云函数 / 后端', '测试 / 文档']
-for i in range(5):
+names = ['韩春晓', '张颖', '沈绍涵', '廖袁琳']
+roles = ['（待填）', '（待填）', '（待填）', '（待填）']
+for i in range(4):
     ws2.append([])
     rr = 4 + i
     ws2.cell(row=rr, column=1, value=i+1)
@@ -59,13 +59,13 @@ for i in range(5):
 
 # ---- Sheet 3 互评打分 ----
 ws3 = wb.create_sheet('3-互评打分')
-ws3['A1'] = '② 互评打分（每位评分人给其他 4 位组员各打一行；总分 = 五个维度之和，自动计算）'
+ws3['A1'] = '② 互评打分（每位评分人给其他 3 位组员各打一行；总分 = 五个维度之和，自动计算）'
 ws3['A1'].font = Font(bold=True, size=14)
 heads = ['评分人', '被评人', '被评人学号', '贡献度\n(15)', '任务完成\n(30)', '代码/文档\n(25)', '协作沟通\n(20)', '态度责任\n(10)', '总分\n(100)', '评语 / 建议（必填，至少 10 字）']
 head(ws3, 3, heads, [12, 12, 16, 9, 9, 10, 9, 9, 9, 42])
 rr = 4
-for i in range(5):
-    for j in range(5):
+for i in range(4):
+    for j in range(4):
         if i == j: continue
         ws3.cell(row=rr, column=1, value=names[i])
         ws3.cell(row=rr, column=2, value=names[j])
@@ -82,14 +82,14 @@ ws3.freeze_panes = 'A4'
 ws4 = wb.create_sheet('4-汇总')
 ws4['A1'] = '③ 汇总（自动：收到评分条数 / 平均分 / 排名）'; ws4['A1'].font = Font(bold=True, size=14)
 head(ws4, 3, ['姓名', '学号', '收到评分条数', '平均分', '组内排名', '最高 / 最低分'], [16, 18, 14, 12, 10, 14])
-for i in range(5):
+for i in range(4):
     rr = 4 + i
     ws4.cell(row=rr, column=1, value=names[i])
     ws4.cell(row=rr, column=2, value='')
-    ws4.cell(row=rr, column=3, value='=COUNTIF(\'3-互评打分\'!$B$4:$B$23,A%d)' % rr)
-    ws4.cell(row=rr, column=4, value='=IFERROR(ROUND(AVERAGEIF(\'3-互评打分\'!$B$4:$B$23,A%d,\'3-互评打分\'!$I$4:$I$23),2),"")' % rr)
-    ws4.cell(row=rr, column=5, value='=IF(D%d="","",RANK(D%d,$D$4:$D$8))' % (rr, rr))
-    ws4.cell(row=rr, column=6, value='=IF(C%d=0,"",MAXIFS(\'3-互评打分\'!$I$4:$I$23,\'3-互评打分\'!$B$4:$B$23,A%d)&" / "&MINIFS(\'3-互评打分\'!$I$4:$I$23,\'3-互评打分\'!$B$4:$B$23,A%d))' % (rr, rr, rr))
+    ws4.cell(row=rr, column=3, value='=COUNTIF(\'3-互评打分\'!$B$4:$B$15,A%d)' % rr)
+    ws4.cell(row=rr, column=4, value='=IFERROR(ROUND(AVERAGEIF(\'3-互评打分\'!$B$4:$B$15,A%d,\'3-互评打分\'!$I$4:$I$15),2),"")' % rr)
+    ws4.cell(row=rr, column=5, value='=IF(D%d="","",RANK(D%d,$D$4:$D$7))' % (rr, rr))
+    ws4.cell(row=rr, column=6, value='=IF(C%d=0,"",MAXIFS(\'3-互评打分\'!$I$4:$I$15,\'3-互评打分\'!$B$4:$B$15,A%d)&" / "&MINIFS(\'3-互评打分\'!$I$4:$I$15,\'3-互评打分\'!$B$4:$B$15,A%d))' % (rr, rr, rr))
     for c in range(1, 7): ws4.cell(row=rr, column=c).border = bd; ws4.cell(row=rr, column=c).alignment = center
 ws4.cell(row=10, column=1, value='提示：填完「3-互评打分」后本页自动更新。也可以改为按「去掉最高最低取平均」。')
 
