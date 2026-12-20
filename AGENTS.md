@@ -36,5 +36,5 @@ pwsh -File _tools\shots.ps1 _shots\now  # 12 页截图（串行）
 
 ## 待办（P0）
 1. **1.15.20 被驳回**：个人主体不能做「社交-笔记」(UGC) → 需企业/个体工商户主体（主体变更 或 新注册）；见 LEDGER 2026-12-18
-2. `docs/report/` mermaid 图未渲染，答辩前用 mermaid.live 过一遍
+2. **第 7–13 题交付在 `docs/report/第7-13题/`**（README 为索引）；待补：13 题互评表的组员姓名/学号
 3. 真云 e2e（`gwtest/e2e-*.js`）未复跑
