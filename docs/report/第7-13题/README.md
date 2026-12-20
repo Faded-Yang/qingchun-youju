@@ -37,7 +37,7 @@ pwsh -ExecutionPolicy Bypass -File _tools\gwtest\run.ps1   # 云函数差分 178
 
 ## 四、提交前还需你补的 2 件事
 
-1. **第 13 题：组员真实姓名 / 学号** — 表里现在是「成员A–E」占位；把 5 人姓名学号发我，我直接回填成最终版；
+1. **第 13 题：学号 / 角色** — 4 位组员姓名已回填（韩春晓、张颖、沈绍涵、廖袁琳）；还差学号与角色分工；
 2. **第 12 题：确认 Git 地址** — 当前是 GitHub 公开仓库 <https://github.com/Faded-Yang/qingchun-youju>；
    如果老师要求必须码云，可在 gitee.com「从 GitHub 导入」这个仓库，再把新地址替换到第 12 题文档第一行。
 
