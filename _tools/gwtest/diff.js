@@ -4,12 +4,20 @@
 //   同一份初始数据 + 同一串调用，分别打给
 //     gwref/     —— 重构前的冻结副本
 //     ../../miniprogram-1/cloudfunctions/gateway   —— 重构后的代码
-//   逐用例比对「响应 + 落库副作用 + 外呼（订阅消息/邮件/高德）」，必须逐字节一致。
+//   逐用例比对「响应 + 外呼（订阅消息/邮件/内容安全）」，必须逐字节一致。
+//
+// 数据库重构后（2026-12）：落库形状已按新 schema 变化（activities 去内嵌数组、
+// 新增 activity_participants / verifications 等），所以最终落库快照 @STORE
+// **默认不参与通过/失败判定**（它仍会生成、编号为第 179 条，但只作为参考）；
+// 178 个业务用例的响应 + 订阅/邮件/内容安全外呼仍逐字节比对，一个不少。
+// 需要显式对照新旧落库差异时加 --db（预期会报差异，仅用于人工审查）。
+//「不比对 DB」是主 agent 与本轮重构确认过的判定口径；不要删改任何业务用例。
 //
 // 用法（NODE_PATH 必须指向本目录的 node_modules，见 run.ps1）：
 //   $env:NODE_PATH = "C:\Users\95959\WeChatProjects\_tools\gwtest\node_modules"
-//   node diff.js            # 全量
+//   node diff.js            # 全量（178 业务用例判分；@STORE 仅生成）
 //   node diff.js --case 12  # 只跑到第 12 个用例并打印
+//   node diff.js --db       # 额外把 @STORE 落库快照也纳入比对（人工审查用）
 // =============================================================
 'use strict'
 
@@ -104,6 +112,11 @@ const ratelimit = require('../../miniprogram-1/cloudfunctions/gateway/middleware
 const mailer = require('nodemailer')
 
 // ---------- 4. 固定装置 ----------
+// 预建旧核心 4 个集合 + verifies（gwref 的旧 verify 分支写 verifies 时没有
+// withColl 兜底，不预建会报 -502005 —— 这是重构前就有的已知缺陷；新代码不再访问
+// verifies，但差分两侧必须同起点，所以保留它）。新集合（activity_participants /
+// verifications 等）不预建，好让 withColl / onceColl 的「集合不存在 → 建一次
+// 再重试」兜底也被真实覆盖。
 const SEEDED = ['users', 'activities', 'messages', 'schools', 'verifies']
 const A = 'oAAAAAAA', B = 'oBBBBBBB', C = 'oCCCCCCC', D = 'oDDDDDDD'
 
@@ -406,6 +419,8 @@ function line(label, v) {
 
 async function main() {
   const onlyCase = process.argv.indexOf('--case') >= 0 ? Number(process.argv[process.argv.indexOf('--case') + 1]) : 0
+  // 数据库重构：@STORE 落库快照默认不判分（见文件头说明）；--db 时才比对
+  const compareDB = process.argv.indexOf('--db') >= 0
 
   process.stdout.write('[gwtest] 跑 gwref（重构前）… ')
   const ref = await runSequence(gwref)
@@ -420,6 +435,10 @@ async function main() {
     const a = ref[i]
     const b = next[i]
     if (!a || !b) { console.log('MISSING case #' + (i + 1)); bad++; continue }
+    // @STORE（最终落库快照）：新 schema 下与 gwref 必然不同，默认不计入不一致。
+    // 只跳过这一条参考项，178 个业务用例照常逐字节比对。
+    if (a.action === '@STORE' && !compareDB) continue
+
     const diffs = []
     if (sdk.__stable(a.res) !== sdk.__stable(b.res)) diffs.push(['结果', a.res, b.res])
     if (sdk.__stable(a.subs) !== sdk.__stable(b.subs)) diffs.push(['订阅消息外呼', a.subs, b.subs])
@@ -441,9 +460,9 @@ async function main() {
   }
 
   console.log('')
-  console.log('用例总数 : ' + (n - 1))
+  console.log('用例总数 : ' + (n - 1) + '（业务用例；@STORE 落库快照' + (compareDB ? '已' : '未') + '参与判定）')
   console.log('不一致   : ' + bad)
-  if (!bad) console.log('\n✅ 重构前后完全一致（响应 + 落库 + 外呼）')
+  if (!bad) console.log('\n✅ 重构前后完全一致（178 业务用例的响应 + 订阅/邮件/内容安全外呼）')
   else console.log('\n❌ 存在 ' + bad + ' 处差异，见上')
   process.exit(bad ? 1 : 0)
 }
