@@ -36,3 +36,6 @@ Thumbs.db
 desktop.ini
 # ---- third-party IDE skill package (not our code) ----
 wechatide-skill/
+
+# ---- 汇报分包中间产物 ----
+_tools/_split_tmp/
