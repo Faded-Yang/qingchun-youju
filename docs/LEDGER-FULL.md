@@ -391,3 +391,21 @@
   本地 master=21390ab；远端 master 在其上叠了 API 产生的若干 commit（末位 90ffc0d）。
   **网络恢复后：`git fetch origin && git reset --hard origin/master` 对齐**（内容相同，不丢东西）。
 - `_tools/gwtest/routes.js` 已修 38→39 action，`routes.js` 全过；`TESTCASES.md` 顶部加了 178 条实跑注。
+
+### 2026-12-31 · 数据库规范化重构落地（10 → 11 集合）
+
+**当前操作状态**：数据库重构已完成并全绿；真云迁移未执行（无凭据）；报告/图/生成脚本由主 agent 负责，本子任务只改数据层 + DATABASE.md/HANDOFF/LEDGER/README/notes。
+
+- 目标：把内嵌数组/快照（`activities.participants[]`、`activities.owner`、`users.verifications[]`、`chat.members/nick/avatar`、`chat_flags.nick`、只写不读的 `verifies`）拆成规范化 11 集合：新增 `activity_participants` / `verifications`，删 `verifies`；`activities` 留 `ownerOpenid` + 受控冗余 `count`；`users` 留扁平派生摘要；读时由 `lib/repo.js` 组装回旧响应。
+- 落地文件：`gateway/lib/{schema.js(新),db.js,user.js,repo.js(新)}`、`actions/{activity,user,admin,chat,geo}.js`、`pages/admin/admin.{js,wxml}`（data-school）；`_tools/{db-schema.js,migrate-db.js,db-migrate-test.js,db-redesign-test.js,migrate-seed-example.json}`、`_tools/unittest/run.ps1`、`_tools/gwtest/diff.js`（仅 @STORE 排除 + 种子注释 + --db）、`miniprogram-1/_tools/check-services.js`（加 DB schema 对账）。
+- 验证：gwtest 178 用例 / 不一致 0；check-all PASS（74 js）；unittest 98/98（265 断言）；routes/ratelimit 全过；db-migrate-test 48 动作 0 差异 + 迁移断言；db-redesign-test 51/51 断言。
+- **已验证事实（非显而易见）**：
+  - `diff.js` 的 `@STORE` 落库快照原本参与「结果」比对；新 schema 必变 → 经主 agent 同意排除判定（保留 178 业务用例），`--db` 可显式对照。别把它当「通过」来改业务用例。
+  - 内存桩 `collection.add({data:{_id}})` **也会消耗 idSeq**。旧人工认证路径每次写 `verifies` 消耗一次；旧自动认证（edu）不消耗。新代码首次创建认证记录时按 `!prev && !isAuto` 用 `add`（显式 _id）、其余用 `doc.set`，后续自动生成的 activities/chat/messages id 才与 gwref 对齐（否则 31 处 id 差异）。
+  - 旧响应里的 `updatedAt` / `matchedAt`：`join` 响应用的是**更新前**的 act.updatedAt；`leave` 响应用更新前 matchedAt（即使存储已清 null）。新代码提交后重新读库组装，必须回填旧值，否则差分不一致。
+  - `adminReview` 补录老数据时 `at = u.submittedAt` 但旧数组是 append → 需要 `verifications.createdAt` 记录进入顺序；派生/投影按 createdAt 排序才能还原旧数组顺序与「at 最大、并列取最早」。
+  - 内存桩 `getPath` 不穿过数组：旧 `mine(kind=join)` 的 `where({'participants.openid': x})` 在桩上恒空（真实云支持）；新实现走 `activity_participants(openid)` 两种环境一致。迁移等价测试因此把 mine(join) 单列断言。
+  - `verifications` 读路径走 `withColl`，首次 login/getProfile 可能建空集合；`activity_participants` 必须在开事务前 `onceColl` 预热（事务内不能 createCollection）。
+  - 旧 `verifies` 孤儿申请（users.verifications 无同校记录）迁移为 pending 后会出现在新待审队列；旧 users 视图看不到（旧代码从未读 verifies）。
+- **死路**：不要在真实云事务里用 `where` / 依赖 `add` 新集合未预热 —— 真实云事务只支持单文档 doc 操作、事务内不能建集合；内存桩支持不代表线上支持。要新集合参与事务就 `onceColl` 预热 + 只用 doc.get/set/remove。旧 `verifies` 别再写（差分会因旧 gwref 的 withColl 行为误报 -502005：种子必须保留 verifies 供 gwref 旧路径写入）。
+- 已知残留 / 未做：真云迁移与真云 e2e 未跑（无凭据）；旧 `users.verifications: []` 空数组账号迁移后 profile 不再返回空数组；扁平-only 老用户 profile 会多出 verifications[]；历史昵称/头像变动态；`verifies.code` 废弃；旧 `verifies` 集合需控制台手删；详见 `docs/report/DATABASE.md` §5.4 与 `_tools/_db_redesign_notes.md`。
