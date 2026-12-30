@@ -1,0 +1,198 @@
+{
+  "users": [
+    {
+      "_id": "uA",
+      "openid": "uA",
+      "nick": "张三",
+      "avatar": "a.png",
+      "school": "清华大学",
+      "major": "计算机",
+      "studentNo": "2021001",
+      "name": "张三",
+      "verifyStatus": "verified",
+      "verifyWay": "edu",
+      "verifyWayText": "邮箱认证",
+      "verifyPhoto": "",
+      "rejectReason": "",
+      "submittedAt": 1000,
+      "verifiedAt": 1000,
+      "createdAt": 100,
+      "verifications": [
+        {
+          "school": "清华大学",
+          "studentNo": "2021001",
+          "name": "张三",
+          "major": "计算机",
+          "way": "edu",
+          "wayText": "邮箱认证",
+          "photo": "",
+          "status": "verified",
+          "at": 1000,
+          "verifiedAt": 1000,
+          "rejectReason": ""
+        }
+      ]
+    },
+    {
+      "_id": "uB",
+      "openid": "uB",
+      "nick": "李四",
+      "avatar": "",
+      "school": "北京大学",
+      "studentNo": "2021002",
+      "name": "李四",
+      "verifyStatus": "pending",
+      "verifyWay": "chsi",
+      "verifyWayText": "学信网截图",
+      "verifyPhoto": "p.png",
+      "submittedAt": 2000,
+      "verifiedAt": 0,
+      "createdAt": 200,
+      "verifications": [
+        {
+          "school": "北京大学",
+          "studentNo": "2021002",
+          "name": "李四",
+          "major": "法学",
+          "way": "chsi",
+          "wayText": "学信网截图",
+          "photo": "p.png",
+          "status": "pending",
+          "at": 2000,
+          "verifiedAt": 0,
+          "rejectReason": ""
+        }
+      ]
+    },
+    {
+      "_id": "uC",
+      "openid": "uC",
+      "nick": "王五",
+      "school": "北京大学",
+      "verifyStatus": "none",
+      "createdAt": 300
+    }
+  ],
+  "activities": [
+    {
+      "_id": "a1",
+      "_openid": "uA",
+      "type": "sport",
+      "title": "羽毛球",
+      "participants": [
+        {
+          "openid": "uB",
+          "nick": "李四",
+          "avatar": "",
+          "school": "北京大学",
+          "joinedAt": 3000
+        },
+        {
+          "openid": "uC",
+          "nick": "王五",
+          "avatar": "",
+          "school": "北京大学",
+          "joinedAt": 4000
+        }
+      ],
+      "count": 2,
+      "owner": {
+        "openid": "uA",
+        "nick": "张三",
+        "avatar": "a.png",
+        "school": "清华大学"
+      },
+      "school": "清华大学",
+      "status": "recruiting",
+      "createdAt": 100,
+      "updatedAt": 100
+    },
+    {
+      "_id": "a2",
+      "_openid": "uB",
+      "type": "study",
+      "title": "自习",
+      "participants": [],
+      "owner": {
+        "openid": "uB",
+        "nick": "李四",
+        "avatar": "",
+        "school": "北京大学"
+      },
+      "school": "北京大学",
+      "status": "recruiting",
+      "createdAt": 200,
+      "updatedAt": 200
+    }
+  ],
+  "chat": [
+    {
+      "_id": "m1",
+      "roomId": "a1",
+      "members": [
+        "uA",
+        "uB",
+        "uC"
+      ],
+      "from": "uA",
+      "nick": "张三",
+      "avatar": "a.png",
+      "text": "hi",
+      "createdAt": 5000
+    },
+    {
+      "_id": "m2",
+      "roomId": "a1",
+      "members": [
+        "uA",
+        "uB",
+        "uC"
+      ],
+      "from": "uB",
+      "nick": "李四",
+      "avatar": "",
+      "text": "hello",
+      "createdAt": 6000
+    }
+  ],
+  "chat_flags": [
+    {
+      "_id": "f1",
+      "roomId": "a1",
+      "from": "uB",
+      "nick": "李四",
+      "text": "bad",
+      "label": 1,
+      "suggest": "risky",
+      "createdAt": 7000
+    }
+  ],
+  "verifies": [
+    {
+      "_id": "v1",
+      "openid": "uB",
+      "name": "李四",
+      "school": "北京大学",
+      "major": "法学",
+      "studentNo": "2021002",
+      "code": "123456",
+      "photo": "p.png",
+      "way": "chsi",
+      "status": "pending",
+      "createdAt": 2000
+    },
+    {
+      "_id": "v2",
+      "openid": "uZ",
+      "name": "老数据",
+      "school": "复旦大学",
+      "major": "物理",
+      "studentNo": "2020001",
+      "code": "",
+      "photo": "z.png",
+      "way": "student-card",
+      "status": "pending",
+      "createdAt": 900
+    }
+  ]
+}
