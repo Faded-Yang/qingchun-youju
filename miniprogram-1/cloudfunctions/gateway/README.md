@@ -13,7 +13,7 @@ wx.cloud.callFunction({ name: 'gateway', data: { action: 'login' } })
 ```
 gateway/
 ├── index.js            入口，只有一行转发（20 行以内）
-├── router.js           路由表：38 个 action 的 { handler, auth, schema, rate }
+├── router.js           路由表：39 个 action 的 { handler, auth, schema, rate }
 ├── errors.js           错误码表 + AppError + 响应信封（唯一出口）
 ├── middleware/
 │   ├── index.js        compose() + 按路由声明装链
@@ -24,8 +24,10 @@ gateway/
 │   └── logger.js       结构化日志 + 耗时
 ├── actions/*.js        只写业务，签名统一 (ctx, payload) => data
 └── lib/
-    ├── db.js           云开发句柄 / 集合名 / 「集合不存在」兜底
-    ├── user.js         身份 / 建档 / 认证记录 / 学校计数 / 管理员判定
+    ├── db.js           云开发句柄 / 集合名 re-export / 「集合不存在」兜底（withColl / onceColl）
+    ├── schema.js       数据库 schema 单一来源：11 集合名 / 索引 / 字段清单 / 枚举 / 默认值（纯常量）
+    ├── repo.js         读模型组装：activity_participants + users → owner / participants 旧形状
+    ├── user.js         身份 / 建档 / 认证记录（verifications 集合）/ 学校计数 / 管理员判定
     ├── notify.js       站内消息 + 订阅消息
     ├── format.js       可见性门禁 / 出参投影 / 时间格式化（纯函数）
     ├── amap.js         高德 Web 服务封装
@@ -156,8 +158,12 @@ wechatide -c DSH cloud_fn_deploy --appid wxeabbdc7f0a798380 `
 
 `_tools/gwtest/` 把**重构前的 gateway 冻结副本**（`gwref/`）和当前代码
 放在**同一个内存版 `wx-server-sdk`** 上，喂同一份初始数据和同一串调用
-（170 个用例，覆盖全部 38 个 action + 报错优先级 + 权限分支），
-逐用例比对**响应 + 落库副作用 + 外呼（订阅消息 / 邮件 / 高德）**，必须逐字节一致。
+（178 个用例，覆盖全部 39 个 action + 报错优先级 + 权限分支），
+逐用例比对**响应 + 外呼（订阅消息 / 邮件 / 内容安全）**，必须逐字节一致。
+
+> **数据库重构后（2026-12）**：最终落库快照 `@STORE`（第 179 条参考项）默认不参与判分 ——
+> 新 schema（activities 去内嵌数组、新增 activity_participants / verifications 等）落库形状
+> 必然与冻结副本不同。178 个业务用例一个不少；加 `--db` 可显式把落库快照纳入比对做人工审查。
 
 ```powershell
 node _tools/gwtest/run.ps1              # 全量
@@ -170,18 +176,31 @@ node _tools/gwtest/run.ps1 --case 45    # 只看第 45 个用例的结果
 
 > ⚠ 差分测试**每个用例前会清一次频控桶**（`ratelimit.__reset()`）。这是刻意的：
 > 它要证明的是「业务逻辑与重构前一致」，而限流是本轮新增的行为；
-> 不清桶的话，同一 action 在 170 个用例里被多次调用就会撞限额，把真实差异埋在假差异里。
+> 不清桶的话，同一 action 在 178 个用例里被多次调用就会撞限额，把真实差异埋在假差异里。
 
 ### 另外两个必跑的关
 
 ```powershell
-node _tools/gwtest/routes.js      # 路由表断言：38 个 action 的 auth / schema 顺序 / 频控档位
+node _tools/gwtest/routes.js      # 路由表断言：39 个 action 的 auth / schema 顺序 / 频控档位
 node _tools/gwtest/ratelimit.js   # 限流单元测试：滑动窗口 / 分桶 / global / shadow（8 组）
 node _tools/check-services.js     # action 与错误码对账（在 miniprogram-1 根目录跑）
 ```
 
 `routes.js` 会把「哪个 action 该限流、哪个读接口不该限」钉死 —— 误给读接口挂限流
 在晚高峰会直接误伤用户，而那种改动在 review 里极容易滑过去。
+
+### 数据库专项（2026-12 规范化重构：10 → 11 集合）
+
+```powershell
+node _tools/db-schema.js --check        # schema 对账：11 集合 / 要求索引 / 旧集合 verifies 不再被访问
+node _tools/db-migrate-test.js          # 旧网关(旧结构) vs 新网关(迁移后) 等价 + 迁移断言（内存桩）
+node _tools/db-redesign-test.js         # 纯新代码路径：新 schema 真实落库 + 读回旧响应
+node _tools/migrate-db.js --mock --seed _tools/migrate-seed-example.json --dry-run  # 迁移离线演练
+```
+
+- 集合名 / 索引 / 字段约束的单一来源：`lib/schema.js`（`_tools/db-schema.js` 对外导出并做静态对账）；
+- 读模型组装在 `lib/repo.js`；认证记录读写/派生在 `lib/user.js`；
+- 完整字段表、索引建议、迁移步骤与已知残留见 `docs/report/DATABASE.md` 与 `_tools/_db_redesign_notes.md`。
 
 ### 真实链路
 
