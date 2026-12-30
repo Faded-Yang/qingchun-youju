@@ -314,7 +314,8 @@ Page({
     if (!d) return
     this.setData({ vDetail: null })
     // 复用列表行那套：approve/reject 只依赖 currentTarget.dataset
-    const fake = { currentTarget: { dataset: { openid: d.openid, nick: d.name || d.nick } } }
+    //（data-school 用于多校认证时精确审核到待审那条记录）
+    const fake = { currentTarget: { dataset: { openid: d.openid, nick: d.name || d.nick, school: d.school || '' } } }
     if (kind === 'approve') this.approve(fake)
     else this.reject(fake)
   },
@@ -323,6 +324,7 @@ Page({
 
   approve(e) {
     const openid = e.currentTarget.dataset.openid
+    const school = e.currentTarget.dataset.school || ''
     const nick = e.currentTarget.dataset.nick || '该同学'
     wx.showModal({
       title: '通过认证',
@@ -330,13 +332,14 @@ Page({
       confirmText: '通过',
       success: async (res) => {
         if (!res.confirm) return
-        await this.review(openid, true, '')
+        await this.review(openid, true, '', school)
       }
     })
   },
 
   reject(e) {
     const openid = e.currentTarget.dataset.openid
+    const school = e.currentTarget.dataset.school || ''
     wx.showModal({
       title: '驳回认证',
       editable: true,
@@ -345,17 +348,18 @@ Page({
       confirmColor: pc.danger,
       success: async (res) => {
         if (!res.confirm) return
-        await this.review(openid, false, (res.content || '').trim() || '资料不清晰，请重新提交')
+        await this.review(openid, false, (res.content || '').trim() || '资料不清晰，请重新提交', school)
       }
     })
   },
 
-  async review(openid, approve, reason) {
+  async review(openid, approve, reason, school) {
     if (!openid || this.data.loading) return
     this.setData({ loading: true })
     wx.showLoading({ title: approve ? '通过中…' : '驳回中…', mask: true })
     try {
-      await admin.adminReview({ openid, approve, reason })
+      // school：多校认证时把行上的学校传给服务端，精准审到待审的那条记录
+      await admin.adminReview({ openid, approve, reason, school: school || '' })
       wx.hideLoading()
       wx.showToast({ title: approve ? '已通过' : '已驳回', icon: 'success' })
       this.loadVerifications(0, false)
