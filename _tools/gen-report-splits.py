@@ -153,7 +153,7 @@ def build_front(person):
     p.paragraph_format.space_after = Pt(10)
 
     d.add_paragraph(); d.add_paragraph()
-    para(d, '《青春有局》小组项目报告 · 31 页完整版见 docs/report/青春有局-小组项目报告.pdf', 9, False, GREY, 'center')
+    para(d, '《青春有局》小组项目报告 · %d 页完整版见 docs/report/青春有局-小组项目报告.pdf' % TOTAL_PAGES, 9, False, GREY, 'center')
     para(d, '2026 年 12 月', 9, False, GREY, 'center')
     d.add_page_break()
 
@@ -212,7 +212,7 @@ def build_overview():
         ['2', '张颖', '第3章 体系结构设计 + 第4章 系统界面实现', sp[1], '约 5 分钟'],
         ['3', '沈绍涵', '第5章 详细设计 + 第7章 单元测试', sp[2], '约 4 分钟'],
         ['4', '廖袁琳', '第6章 数据模型分析 + 第8章 系统测试', sp[3], '约 4 分钟'],
-        ['5', '韩春晓', '第9章 总结 + 附录 A（Git 地址 / 交付清单）', sp[4], '约 1 分钟'],
+        ['5', '韩春晓', '第9章 总结 + 参考文献 + 附录 A（Git 地址 / 交付清单）', sp[4], '约 1 分钟'],
     ]
     table(d, ['#', '汇报人', '内容', '原报告页', '时长'], seq, [0.8, 1.4, 7.2, 2.1, 1.5], size=8.5)
 
@@ -256,7 +256,7 @@ def write_md():
     lines.append('2. 张颖：第3章 体系结构设计 + 第4章 系统界面实现（%s，约 5 分钟）' % sp[1])
     lines.append('3. 沈绍涵：第5章 详细设计 + 第7章 单元测试（%s，约 4 分钟）' % sp[2])
     lines.append('4. 廖袁琳：第6章 数据模型分析 + 第8章 系统测试（%s，约 4 分钟）' % sp[3])
-    lines.append('5. 韩春晓：第9章 总结 + 附录 A（%s，约 1 分钟）' % sp[4])
+    lines.append('5. 韩春晓：第9章 总结 + 参考文献 + 附录 A（%s，约 1 分钟）' % sp[4])
     lines.append('')
     lines.append('## 文件清单')
     lines.append('')
