@@ -58,13 +58,21 @@ def _cn(run, name='宋体', size=None, bold=None, color=None):
     if color is not None: run.font.color.rgb = color
     return run
 
+_GAP = [False]
+def _take_gap():
+    if _GAP[0]:
+        _GAP[0] = False
+        return True
+    return False
+
 def heading(text, level=1, newpage=True, size=None, before=None, after=None):
+    gap = _take_gap()
     h = doc.add_heading('', level=level)
     if newpage and level == 1: h.paragraph_format.page_break_before = True
     r = h.add_run(text)
     if level == 1:
         _cn(r, '黑体', size or 20, True, DARK)
-        h.paragraph_format.space_before = Pt(before if before is not None else 0)
+        h.paragraph_format.space_before = Pt(before if before is not None else (6 if gap else 0))
         h.paragraph_format.space_after = Pt(after if after is not None else 10)
     elif level == 2:
         _cn(r, '黑体', size or 13.5, True, DARK)
@@ -77,6 +85,7 @@ def heading(text, level=1, newpage=True, size=None, before=None, after=None):
     return h
 
 def para(text='', size=10.5, bold=False, align=None, indent=True, after=3, before=0, color=None, italic=False):
+    gap = _take_gap()
     p = doc.add_paragraph()
     if text:
         r = p.add_run(text)
@@ -85,30 +94,36 @@ def para(text='', size=10.5, bold=False, align=None, indent=True, after=3, befor
     if align == 'center': p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     if indent: p.paragraph_format.first_line_indent = Pt(size * 2)
     p.paragraph_format.space_after = Pt(after)
-    p.paragraph_format.space_before = Pt(before)
+    p.paragraph_format.space_before = Pt(before if before else (6 if gap else 0))
     return p
 
 def rich(parts, size=10.5, indent=True, after=3):
     """parts: list of (text, bold) tuples"""
+    gap = _take_gap()
     p = doc.add_paragraph()
     for txt, b in parts:
         r = p.add_run(txt); _cn(r, '宋体', size, b)
     if indent: p.paragraph_format.first_line_indent = Pt(size * 2)
     p.paragraph_format.space_after = Pt(after)
+    p.paragraph_format.space_before = Pt(6 if gap else 0)
     return p
 
 def bullets(items, size=10.5, after=2):
-    for it in items:
+    gap = _take_gap()
+    for bi, it in enumerate(items):
         p = doc.add_paragraph()
         r = p.add_run('· ' + it); _cn(r, '宋体', size)
         p.paragraph_format.left_indent = Pt(14)
         p.paragraph_format.first_line_indent = Pt(-9)
         p.paragraph_format.space_after = Pt(after)
+        if bi == 0 and gap: p.paragraph_format.space_before = Pt(6)
 
 def caption(text, size=9):
+    gap = _take_gap()
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     r = p.add_run(text); _cn(r, '宋体', size, False, GREY)
     p.paragraph_format.space_after = Pt(8)
+    if gap: p.paragraph_format.space_before = Pt(4)
     return p
 
 def _shade(cell, hexcolor):
@@ -123,7 +138,7 @@ def set_cell_margins(table, top=40, bottom=40, left=70, right=70):
         e = OxmlElement('w:' + k); e.set(qn('w:w'), str(v)); e.set(qn('w:type'), 'dxa'); mar.append(e)
     tblPr.append(mar)
 
-def table(headers, rows, widths=None, size=8.8, header_size=None, first_col_left=True):
+def table(headers, rows, widths=None, size=8.8, header_size=None, first_col_left=True, keep_together=False):
     t = doc.add_table(rows=1, cols=len(headers))
     t.style = 'Table Grid'
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -150,13 +165,24 @@ def table(headers, rows, widths=None, size=8.8, header_size=None, first_col_left
         for row in t.rows:
             for i, w in enumerate(widths):
                 row.cells[i].width = Cm(w)
+    # 行不跨页；表头跨页重复；keep_together 时整表不拆开
+    for ri, row in enumerate(t.rows):
+        rp = row._tr.get_or_add_trPr()
+        cs = OxmlElement('w:cantSplit'); cs.set(qn('w:val'), 'true'); rp.append(cs)
+        if ri == 0:
+            th = OxmlElement('w:tblHeader'); th.set(qn('w:val'), 'true'); rp.append(th)
+        if keep_together and ri < len(t.rows) - 1:
+            for c in row.cells:
+                for p in c.paragraphs:
+                    p.paragraph_format.keep_with_next = True
     set_cell_margins(t)
-    doc.add_paragraph().paragraph_format.space_after = Pt(2)
+    _GAP[0] = True
     return t
 
 def figure(path, width_cm, cap=None):
+    gap = _take_gap()
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_before = Pt(4); p.paragraph_format.space_after = Pt(2)
+    p.paragraph_format.space_before = Pt(6 if gap else 4); p.paragraph_format.space_after = Pt(2)
     p.add_run().add_picture(path, width=Cm(width_cm))
     if cap: caption(cap)
 
@@ -174,7 +200,7 @@ def code_block(lines, size=8.0):
         r.font.size = Pt(size); r.font.color.rgb = RGBColor(0x22, 0x25, 0x30)
         p.paragraph_format.space_after = Pt(0); p.paragraph_format.line_spacing = 1.0
     set_cell_margins(t, 60, 60, 100, 100)
-    doc.add_paragraph().paragraph_format.space_after = Pt(2)
+    _GAP[0] = True
 
 def add_field(par, instr):
     r = par.add_run()
@@ -299,7 +325,7 @@ table(['维度', '规模 / 选型'], [
 heading('1.4　报告结构', 2)
 para('全文共 9 章 + 1 个附录，每章对应一组材料：')
 table(['章', '内容', '对应材料'], [
-    ['2 需求分析', '用例图、活动图、问卷验证', '图 2-1、2-2；需求调查报告'],
+    ['2 需求分析', '用例图与 4 个用例规约、活动图、MoSCoW 优先级', '图 2-1、2-2；表 2-1；需求调查报告'],
     ['3 体系结构设计', '4+1 视图：逻辑 / 开发 / 物理 / 运行', '图 3-1 ~ 3-4'],
     ['4 系统界面实现', '设计系统、设计原则、界面截图、AI 迭代', '截图 12 张；图 4-13 / 4-14'],
     ['5 详细设计', '典型模块：报名成团（状态 / 事务 / 错误码 / 代码）', '图 3-4、2-2；代码'],
@@ -315,7 +341,50 @@ heading('2.1　用例模型', 2, newpage=False)
 para('系统有三类主要参与者：访客（未认证，只能浏览）、认证学生（可发布、报名、退出、聊天）与管理员（审核认证、'
      '下架组局、禁言）。发起者是认证学生中的一种角色，而不是独立的参与者，图中用「取消组局」「查看报名者」'
      '等用例体现。完整的用例图见 图 2-1。')
-figure(os.path.join(FIG, '图1-用例图.png'), 15.0, '图 2-1　青春有局用例图')
+figure(os.path.join(FIG, '图1-用例图-v2.png'), 14.8, '图 2-1　青春有局用例图')
+heading('2.1.1　核心用例详述', 3)
+para('把图中四个核心用例展开成用例规约：发布组局、报名参加组局、接收通知，以及管理员的下架违规组局。每条写清业务目标、执行者、前置条件、基本流 / 扩展流、后置条件与可靠性需求。', after=2)
+UC_W = [2.2, 14.2]
+table(['项', '内容'], [
+    ['用例名', '发布组局'],
+    ['业务目标', '认证学生发布校园活动组局信息，通过校园身份校验后上架，让其他同学可以报名参与。'],
+    ['执行者', '认证学生'],
+    ['前置条件', '已登录并完成校园身份认证（路由声明 auth: verified，未认证会被拦截并提示先认证）。'],
+    ['基本交互动作', '1. 认证学生在发布页填写玩法类型、标题、说明、时间、地点、人数与费用方式，提交发布；\n2. 云函数校验登录态与字段（标题、时间、人数上限、位置坐标等），坐标缺失时服务端尽力地理编码；\n3. 校验通过，写入 activities 集合并递增学校计数，组局状态为 recruiting（招募中），出现在广场与「我的组局」。'],
+    ['扩展交互动作', '2a. 未登录 / 未认证 → 中止并提示先完成校园认证；\n2b. 字段缺失或人数、时间越界 → 校验失败，提示具体错误项（BAD_PARAM）；\n2c. 高德地理编码失败 → 不阻断发布，组局以无坐标保存，仍可按文字地点查看。'],
+    ['后置条件', '发布成功：组局状态为招募中，可在广场、附近与「我的组局」看到；校验失败：不生成组局。'],
+    ['可靠性需求', '写接口有频控；字段与权限双重校验，失败不落库；地理编码失败不阻断主流程。'],
+], widths=UC_W, size=8.2, keep_together=True)
+table(['项', '内容'], [
+    ['用例名', '报名参加组局'],
+    ['业务目标', '认证学生对感兴趣的组局报名；系统校验名额与身份，报名成功并在满员时自动成团、发送通知。'],
+    ['执行者', '认证学生'],
+    ['前置条件', '已完成校园认证；组局为招募中、未过开始时间、不是自己发起、且本人尚未报名。'],
+    ['基本交互动作', '1. 认证学生在组局详情页点击「报名」，可同时授权一次性订阅消息；\n2. 云函数开启事务，读取组局并依次校验：存在性、可见范围、状态、是否本人、开始时间、是否重复、剩余名额；\n3. 校验通过，把报名者快照追加到 participants，更新 count 与 updatedAt；\n4. 若 count 达到 needNum，状态置为 matched（已成团）并记录 matchedAt，给发起人与参与者发成团通知。'],
+    ['扩展交互动作', '2a. 组局不存在 → NOT_FOUND；2b. 仅本校可见而用户不符 → LOCKED；\n2c. 状态不是招募中 → ACT_CLOSED；2d. 报名自己的局 → OWN_ACT；\n2e. 已过开始时间 → ACT_STARTED；2f. 重复报名 → DUP_JOIN；\n2g. 未认证 → NOT_VERIFIED，引导去认证。'],
+    ['后置条件', '报名成功：用户出现在 participants 中，名额减少一人；满员则成团并通知。失败：不写入任何数据。'],
+    ['可靠性需求', '并发报名在事务中串行落库，以库内 count 为唯一口径，防止超卖；状态与通知只触发一次。'],
+], widths=UC_W, size=8.2, keep_together=True)
+table(['项', '内容'], [
+    ['用例名', '接收通知'],
+    ['业务目标', '用户接收组局相关通知（有人报名、成团、取消、被下架），并可在授权后收到微信订阅消息。'],
+    ['执行者', '认证学生（发起人与参与者）'],
+    ['前置条件', '用户已登录小程序；已发生过组局状态变更事件。'],
+    ['基本交互动作', '1. 组局发生变更（报名、成团、退出、取消、被下架）时，系统向相关用户写入 messages 站内消息；\n2. 用户打开「消息」页查看列表与未读数，点击可跳转到对应组局；\n3. 用户在报名 / 发布时授权订阅消息，成团等关键事件同时下发微信订阅消息。'],
+    ['扩展交互动作', '2a. 用户未授权订阅消息 → 仅保留站内消息，不影响报名与成团；\n2b. 通知已读 → 调用 readMessages 标记已读并更新未读角标。'],
+    ['后置条件', '通知存入消息列表；订阅成功的用户在关键事件发生时收到微信推送。'],
+    ['可靠性需求', '通知与业务状态变更一致；通知发送失败不阻断报名、成团等主流程。'],
+], widths=UC_W, size=8.2, keep_together=True)
+table(['项', '内容'], [
+    ['用例名', '下架违规组局'],
+    ['业务目标', '管理员巡查平台组局，对违规或虚假组局执行下架，并通知发起人与已报名参与者。'],
+    ['执行者', '管理员'],
+    ['前置条件', '管理员已通过管理口令激活管理员身份（adminActivate）；存在违规组局。'],
+    ['基本交互动作', '1. 管理员在「组局管理」页按状态查看平台全部组局，必要时查看认证材料与聊天留痕；\n2. 管理员核对内容，填写下架原因并提交下架；\n3. 系统把组局状态改为 cancelled，记录 cancelledBy=admin、原因与时间；\n4. 系统给发起人和全部已报名参与者发送「组局被下架」站内通知。'],
+    ['扩展交互动作', '2a. 组局已是 cancelled → 直接返回成功，不重复发送通知（幂等）；\n2b. 组局不存在 → 提示 NOT_FOUND；\n2c. 未填原因 → 默认「违反社区规范」。'],
+    ['后置条件', '违规组局下架、不可再报名；相关用户收到通知；其余组局不受影响。'],
+    ['可靠性需求', '下架仅管理员可执行（auth: admin），原因与操作人留痕可追溯；重复下架幂等。'],
+], widths=UC_W, size=8.2, keep_together=True)
 para('核心用例是「报名参加组局」，它的 7 条备选流都对应真实错误码：', after=2)
 table(['编号', '条件', '处理 / 错误码'], [
     ['A1', '组局不存在或已删除', '中止，提示「组局不存在或已删除」 NOT_FOUND'],
@@ -329,8 +398,9 @@ table(['编号', '条件', '处理 / 错误码'], [
 
 heading('2.2　核心业务流程：报名成团', 2)
 para('下图是「报名 → 满员成团」的活动图。流程覆盖了报名、重复报名、满员、退出后重新开放、取消等分支；'
-     '它同时是第 5 章详细设计与第 8 章系统测试的主线。')
-figure(os.path.join(FIG, '图2-报名成团活动图.png'), 9.6, '图 2-2　报名成团活动图')
+     '它同时是第 5 章详细设计与第 8 章系统测试的主线。图中后半段补出了参与者退出、名额重新开放与组局自动取消的完整分支，'
+     '并给出「多人同时报名 / 退出」的并发约定：请求在事务中串行落库、以库内 count 为唯一口径、状态回退与通知只触发一次。')
+figure(os.path.join(FIG, '图2-报名成团活动图-v2.png'), 9.8, '图 2-2　报名成团与退出重开活动图')
 
 heading('2.3　需求优先级（问卷验证）', 2)
 para('团队用一份 24 题的问卷（回收 15 份有效答卷）验证了需求。几个关键结论：')
@@ -340,8 +410,26 @@ bullets([
     '功能重要性排序（5 分制）：时间筛选 3.93 ≈ 实名认证 3.87 ≈ 距离排序 3.73 > 报名通知 3.53；',
     '73.3% 支持校园实名，93.3% 会先核实发起人可信度 —— 支撑了「实名 + 管理员审核 + 成员学校展示」的设计。',
 ])
-para('优先级上用「影响 × 成本」四象限与 MoSCoW 归类：认证、发布、报名、成团通知是 Must；'
-     '附近地图、聊天、消息通知是 Should；组局评分、跨校组局暂列 Could / 不做（本项目未实现，未来可做）。')
+para('优先级用「影响 × 成本」四象限与 MoSCoW 归类：登录注册、组局发布与浏览、报名与取消报名、消息通知归为 Must'
+     '（跑通「发布—报名—成团」的最小集合）；我的组局管理、组局分享、管理员用户管理、管理员下架违规组局归为 Should（已实现），'
+     '违规举报、发布前审核列为 Should 但未实现；信誉积分、跨校组局归为 Could（未实现）；后台数据统计只做了管理端概览，也归为 Could。')
+caption('表 2-1　需求优先级分析表（MoSCoW）')
+table(['优先级', '需求名称', '需求说明', '本项目'], [
+    ['Must have（必需）', '用户登录注册', '学生微信登录进入系统，是所有操作的前置基础', '已实现'],
+    ['Must have（必需）', '组局信息发布', '填写活动类型、时间、地点、人数与要求，发布校园组局', '已实现'],
+    ['Must have（必需）', '组局浏览与详情查看', '查看公开组局列表、活动详情与发起人信息', '已实现'],
+    ['Must have（必需）', '组局报名与取消报名', '自由报名感兴趣的活动，也可在开始前取消报名', '已实现'],
+    ['Must have（必需）', '消息通知基础功能', '报名成功、成团、取消等状态变更时推送通知', '已实现'],
+    ['Should have（应做）', '我的组局管理', '统一查看自己发起、自己参与的全部组局记录', '已实现'],
+    ['Should have（应做）', '组局分享', '把组局分享给微信好友或朋友圈，扩大校园传播', '已实现'],
+    ['Should have（应做）', '管理员用户管理', '审核校园认证申请，封禁 / 解封违规用户', '已实现'],
+    ['Should have（应做）', '管理员下架违规组局', '管理员查看组局并下架违规内容、通知相关用户', '已实现'],
+    ['Should have（应做）', '违规举报', '为不良、虚假组局提供举报入口，维护平台秩序', '未实现（规划）'],
+    ['Should have（应做）', '管理员组局审核', '组局发布前由管理员做合规审核', '未实现（规划）'],
+    ['Could have（可选）', '用户信誉积分体系', '对放鸽子、恶意报名用户做积分管控，约束用户行为', '未实现'],
+    ['Could have（可选）', '跨校组局', '同一组局向多所学校开放（当前为公开或仅本校可见）', '未实现'],
+    ['Could have（可选）', '管理员数据统计', '统计用户数、组局数、今日新增等运营数据', '已实现（概览）'],
+], widths=[2.5, 2.5, 8.7, 2.7], size=7.7)
 
 # ============================ 3 体系结构设计 ============================
 heading('3　体系结构设计', 1)
@@ -626,7 +714,7 @@ figure(os.path.join(FIG2, '图8-ER图.png'), 25.8, '图 6-1　数据模型 E-R �
 heading('6.3　类图', 2)
 para('领域类与集合、实际方法一一对应：User、Activity、Participant 快照、Message、ChatMessage、VerifyApplication、'
      'Admin、School 等。方法名取自 services / actions 的真实命名。')
-figure(os.path.join(FIG2, '图7-数据模型类图.png'), 22.0, '图 6-2　数据模型类图（属性 / 关系 / 方法）')
+figure(os.path.join(FIG2, '图7-数据模型类图-v2.png'), 24.0, '图 6-2　数据模型类图（属性 / 关系 / 方法）')
 
 # ---------- 回到纵向 ----------
 ps = doc.add_section(WD_SECTION.NEW_PAGE)
@@ -799,8 +887,8 @@ bullets([
     '个人主体不能做「社交-笔记」类目（UGC），这一课让我们意识到主体资质同样是系统设计约束；',
     'AI 是加速器而不是替身：它出一版、我们看截图、提问题、它再改——每一轮都要人判断「这样对不对、好不好」。',
 ])
-para('后续展望：完成企业主体注册 / 主体变更后重新提交审核上线；再考虑跨校组局、组局评分与互评、消息免打扰等 Could 级需求'
-     '（本项目未实现，不写进现有功能）。')
+para('后续展望：完成企业主体注册 / 主体变更后重新提交审核上线；再考虑信誉积分、跨校组局、违规举报、发布前审核等尚未实现的拓展项'
+     '（不写进现有功能）。')
 
 # ============================ 附录 ============================
 heading('附录 A　代码仓库与交付清单', 1)
@@ -808,8 +896,8 @@ table(['项', '内容'], [
     ['Git 仓库（public）', 'https://github.com/Faded-Yang/qingchun-youju （master 分支）'],
     ['小程序工程', 'miniprogram-1/（微信开发者工具导入这个目录；AppID wxeabbdc7f0a798380）'],
     ['云函数', 'miniprogram-1/cloudfunctions/gateway/（单入口 39 action）'],
-    ['源码压缩包', '青春有局-项目源码与文档.zip（341 个文件，5.22 MB）'],
-    ['文档目录', 'docs/report/第7-13题/ 与 docs/report/（需求调查报告、DATABASE、INTERFACE、TESTCASES、USECASES 等）'],
+    ['源码压缩包', '青春有局-项目源码与文档.zip（含小程序工程、云函数、docs 与报告；_dist/）'],
+    ['文档目录', 'docs/report/第7-13题/、docs/report/ 与 汇报分包/（需求调查报告、DATABASE、INTERFACE、TESTCASES、USECASES 等）'],
     ['可复现脚本', '_tools/gen-report-pdf.py（本报告）、render-assignment-figs.py（图6-8）、gwtest/、unittest/'],
     ['版本', 'v1.15.20（已上传；2026-12-17 提交审核，因个人主体类目限制被驳回）'],
 ], widths=[2.8, 13.6], size=8.6)

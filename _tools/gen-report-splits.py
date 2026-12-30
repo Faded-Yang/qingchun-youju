@@ -19,6 +19,23 @@ TMP = BASE + '/_tools/_split_tmp'
 DATA = json.load(open(BASE + '/_tools/_report_splits_data.json', encoding='utf-8'))
 MAIN_PDF = BASE + '/docs/report/青春有局-小组项目报告.pdf'
 
+def _page_runs(pages):
+    out = []
+    for p in pages:
+        if out and p == out[-1][1] + 1: out[-1][1] = p
+        else: out.append([p, p])
+    return out
+
+def _range_text(runs):
+    return '、'.join('P%d' % a if a == b else 'P%d–%d' % (a, b) for a, b in runs)
+
+def _seq_pages():
+    ppl = DATA['people']
+    r01 = _page_runs(ppl[0]['pages'])
+    return _range_text([r01[0]]), ppl[1]['page_text'], ppl[2]['page_text'], ppl[3]['page_text'], _range_text([r01[-1]])
+
+TOTAL_PAGES = max(p['pages'][-1] for p in DATA['people'])
+
 DARK = RGBColor(0x1F, 0x2A, 0x44)
 ACCENT = RGBColor(0x3A, 0x38, 0x9E)
 GREY = RGBColor(0x59, 0x5A, 0x63)
@@ -181,7 +198,7 @@ def build_overview():
     para(d, '汇报分工总览', 30, True, DARK, 'center', 4)
     para(d, '《青春有局》小组项目报告 ｜ 4 人汇报 · 约 17 分钟 ｜ 2026 年 12 月', 11, False, GREY, 'center', 16)
 
-    para(d, '把 31 页的《青春有局-小组项目报告》拆成 4 个汇报分包：每人一份独立 PDF（封面 + 讲稿 + 原文对应页，原页码保留）。', 10.5, after=8, indent=21)
+    para(d, '把 %d 页的《青春有局-小组项目报告》拆成 4 个汇报分包：每人一份独立 PDF（封面 + 讲稿 + 原文对应页，原页码保留）。' % TOTAL_PAGES, 10.5, after=8, indent=21)
     h(d, '一、谁讲哪一段', 13, ACCENT, 6, 4)
     rows = []
     for p in DATA['people']:
@@ -189,12 +206,13 @@ def build_overview():
     table(d, ['分包', '汇报人', '讲什么', '原报告页', '时长'], rows, [1.0, 1.6, 6.4, 2.0, 1.4], size=8.6)
 
     h(d, '二、汇报顺序（串场）', 13, ACCENT, 6, 4)
+    sp = _seq_pages()
     seq = [
-        ['1', '韩春晓', '开场 + 第1章 项目概述 + 第2章 需求分析', 'P3–7', '约 4 分钟'],
-        ['2', '张颖', '第3章 体系结构设计 + 第4章 系统界面实现', 'P8–16', '约 5 分钟'],
-        ['3', '沈绍涵', '第5章 详细设计 + 第7章 单元测试', 'P17–20、P26–27', '约 4 分钟'],
-        ['4', '廖袁琳', '第6章 数据模型分析 + 第8章 系统测试', 'P21–25、P28–29', '约 4 分钟'],
-        ['5', '韩春晓', '第9章 总结 + 附录 A（Git 地址 / 交付清单）', 'P30–31', '约 1 分钟'],
+        ['1', '韩春晓', '开场 + 第1章 项目概述 + 第2章 需求分析', sp[0], '约 4 分钟'],
+        ['2', '张颖', '第3章 体系结构设计 + 第4章 系统界面实现', sp[1], '约 5 分钟'],
+        ['3', '沈绍涵', '第5章 详细设计 + 第7章 单元测试', sp[2], '约 4 分钟'],
+        ['4', '廖袁琳', '第6章 数据模型分析 + 第8章 系统测试', sp[3], '约 4 分钟'],
+        ['5', '韩春晓', '第9章 总结 + 附录 A（Git 地址 / 交付清单）', sp[4], '约 1 分钟'],
     ]
     table(d, ['#', '汇报人', '内容', '原报告页', '时长'], seq, [0.8, 1.4, 7.2, 2.1, 1.5], size=8.5)
 
@@ -209,7 +227,7 @@ def build_overview():
     h(d, '四、为什么这样分', 13, ACCENT, 6, 4)
     para(d, '每人一个完整的逻辑块：韩春晓负责「问题 → 需求 → 总结」（首尾呼应）；张颖负责「架构 + 界面」（设计）；'
             '沈绍涵负责「实现 + 单元测试」（做与验）；廖袁琳负责「数据模型 + 系统测试」（数据与验收）。'
-            '四份合起来＝原报告 31 页，页数不重不漏。', 9.6, after=6)
+            '四份合起来＝原报告 %d 页，页数不重不漏。' % TOTAL_PAGES, 9.6, after=6)
 
     out = os.path.join(TMP, 'overview.docx')
     d.save(out)
@@ -233,11 +251,12 @@ def write_md():
     lines.append('')
     lines.append('## 汇报顺序（串场）')
     lines.append('')
-    lines.append('1. 韩春晓：第1章 项目概述 + 第2章 需求分析（P3–7，约 4 分钟）')
-    lines.append('2. 张颖：第3章 体系结构设计 + 第4章 系统界面实现（P8–16，约 5 分钟）')
-    lines.append('3. 沈绍涵：第5章 详细设计 + 第7章 单元测试（P17–20、P26–27，约 4 分钟）')
-    lines.append('4. 廖袁琳：第6章 数据模型分析 + 第8章 系统测试（P21–25、P28–29，约 4 分钟）')
-    lines.append('5. 韩春晓：第9章 总结 + 附录 A（P30–31，约 1 分钟）')
+    sp = _seq_pages()
+    lines.append('1. 韩春晓：第1章 项目概述 + 第2章 需求分析（%s，约 4 分钟）' % sp[0])
+    lines.append('2. 张颖：第3章 体系结构设计 + 第4章 系统界面实现（%s，约 5 分钟）' % sp[1])
+    lines.append('3. 沈绍涵：第5章 详细设计 + 第7章 单元测试（%s，约 4 分钟）' % sp[2])
+    lines.append('4. 廖袁琳：第6章 数据模型分析 + 第8章 系统测试（%s，约 4 分钟）' % sp[3])
+    lines.append('5. 韩春晓：第9章 总结 + 附录 A（%s，约 1 分钟）' % sp[4])
     lines.append('')
     lines.append('## 文件清单')
     lines.append('')
