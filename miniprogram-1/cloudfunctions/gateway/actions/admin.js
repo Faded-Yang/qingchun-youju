@@ -10,21 +10,60 @@
 //
 // ⚠ `p` 是 payload 形参，action 内部不要再用 p 当循环变量（见 activity.js 顶部说明）
 // =============================================================
-const { db, _, cfg, cloud, withColl } = require('../lib/db')
-const { isAdmin, getUser, deriveVerify } = require('../lib/user')
+const { db, _, cfg, cloud, withColl, COLL_ADMINS, COLL_USERS, COLL_ACTS, COLL_VERIFICATIONS } = require('../lib/db')
+const {
+  isAdmin, getUser, listVerificationsFor, saveVerification, deriveVerifyFromList
+} = require('../lib/user')
+const { withOwners, ownerOpenidOf, participantRowsOf, fetchUsers } = require('../lib/repo')
 const { addMessage } = require('../lib/notify')
 const { fmtTime } = require('../lib/format')
 const { bad } = require('../errors')
 
-const COLL_ADMINS = 'admins'
-const COLL_USERS = 'users'
-const COLL_ACTS = 'activities'
 const PAGE_SIZE = 20
 
 async function countOf(coll, where) {
   let q = db.collection(coll)
   if (where) q = q.where(where)
   return q.count().then((r) => r.total || 0).catch(() => 0)
+}
+
+// 旧版「按 users 派生摘要」的认证列表查询（all / verified / rejected 与
+// pending 的历史数据回退都走这里，排序/分页与重构前逐字节一致）
+async function usersVerificationsPage(status, page) {
+  const where = status === 'all' ? {} : { verifyStatus: status }
+  let snap
+  try {
+    snap = await db.collection(COLL_USERS).where(where)
+      .orderBy('submittedAt', 'desc').skip(page * PAGE_SIZE).limit(PAGE_SIZE).get()
+  } catch (e) {
+    snap = await db.collection(COLL_USERS).where(where).skip(page * PAGE_SIZE).limit(PAGE_SIZE).get()
+  }
+  const list = (snap.data || []).map(pickUser)
+  return { list, hasMore: list.length >= PAGE_SIZE }
+}
+
+// 待审记录 → 旧 pickUser 形状：字段与 users 上的派生摘要一致（记录为最新时），
+// 并补上记录所属学校的凭证字段，保证多校时行内容与待审那条记录对应。
+function pendingRowOf(rec, u) {
+  const user = u || {}
+  return {
+    openid: rec.openid || user._id || user.openid || '',
+    nick: user.nick || '',
+    avatar: user.avatar || '',
+    name: rec.name || '',
+    school: rec.school || '',
+    major: rec.major || '',
+    studentNo: rec.studentNo || '',
+    eduMail: user.eduMail || '',
+    verifyCode: user.verifyCode || '',
+    verifyPhoto: rec.photo || '',
+    verifyStatus: 'pending',
+    verifyWay: rec.way || '',
+    verifyWayText: rec.wayText || '',
+    submittedAt: rec.at || 0,
+    rejectReason: rec.rejectReason || '',
+    createdAt: user.createdAt || 0
+  }
 }
 
 function isCloudId(v) {
@@ -127,14 +166,18 @@ module.exports = {
   // 数据概览
   async adminOverview(ctx) {
     const dayStart = new Date().setHours(0, 0, 0, 0)
-    const [users, acts, pending, ongoing, newUsers, newActs] = await Promise.all([
+    // 待审数：新模型以 verifications(status='pending') 为准；集合为空（迁移前）
+    // 时回退 users.verifyStatus='pending'，保证历史数据也能看到待审。
+    const [users, acts, pendingRecords, pendingUsers, ongoing, newUsers, newActs] = await Promise.all([
       countOf(COLL_USERS),
       countOf(COLL_ACTS),
+      countOf(COLL_VERIFICATIONS, { status: 'pending' }),
       countOf(COLL_USERS, { verifyStatus: 'pending' }),
       countOf(COLL_ACTS, { status: _.in(['recruiting', 'matched']) }),
       countOf(COLL_USERS, { createdAt: _.gt(dayStart) }),
       countOf(COLL_ACTS, { createdAt: _.gt(dayStart) })
     ])
+    const pending = pendingRecords || pendingUsers
     return { users, acts, pending, ongoing, newUsers, newActs }
   },
 
@@ -165,26 +208,58 @@ module.exports = {
   },
 
   // 认证申请列表
+  //
+  // 新模型：待审队列（status='pending'）以 verifications 集合中 status='pending'
+  // 的记录为准 —— 按提交时间 at 倒序（同 at 按 createdAt 倒序）分页，再把每条
+  // 记录映射回旧的 pickUser 行形状（openid/nick/avatar/name/school/...）。
+  // 这样多校用户的每条待审申请都能被看到，管理员审核时带 school 精确命中。
+  // all / verified / rejected 仍按 users 的派生摘要查询（页面语义与原实现一致）；
+  // verifications 为空（迁移尚未执行）时 pending 回退旧 users 查询，兼容历史数据。
   async adminVerifications(ctx, p) {
     const status = String(p.status || 'pending')
     const page = Math.max(0, Math.floor(Number(p.page) || 0))
-    const where = status === 'all' ? {} : { verifyStatus: status }
+    let result
 
-    let snap
-    try {
-      snap = await db.collection(COLL_USERS).where(where)
-        .orderBy('submittedAt', 'desc').skip(page * PAGE_SIZE).limit(PAGE_SIZE).get()
-    } catch (e) {
-      snap = await db.collection(COLL_USERS).where(where).skip(page * PAGE_SIZE).limit(PAGE_SIZE).get()
+    if (status === 'pending') {
+      let recs = []
+      try {
+        // 不在数据库侧 orderBy：下面统一按 at desc / createdAt desc 内存排序后分页
+        const snap = await withColl(COLL_VERIFICATIONS, (c) =>
+          c.where({ status: 'pending' }).limit(1000).get()
+        )
+        recs = (snap.data || []).slice().sort((a, b) => {
+          const d = (b.at || 0) - (a.at || 0)
+          if (d !== 0) return d
+          const c2 = (b.createdAt || 0) - (a.createdAt || 0)
+          if (c2 !== 0) return c2
+          return String(b._id || '').localeCompare(String(a._id || ''))
+        })
+      } catch (e) {
+        recs = []
+      }
+      if (recs.length) {
+        const pageRecs = recs.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE)
+        const users = await fetchUsers(pageRecs.map((r) => r.openid))
+        const rows = pageRecs.map((rec) => pendingRowOf(rec, users[rec.openid]))
+        result = { list: await withTempUrls(rows, ['avatar']), hasMore: rows.length >= PAGE_SIZE }
+      } else {
+        // 兼容历史数据（迁移前）：旧 users 视图
+        const legacy = await usersVerificationsPage('pending', page)
+        result = { list: await withTempUrls(legacy.list, ['avatar']), hasMore: legacy.hasMore }
+      }
+    } else {
+      const legacy = await usersVerificationsPage(status, page)
+      result = { list: await withTempUrls(legacy.list, ['avatar']), hasMore: legacy.hasMore }
     }
-    const list = await withTempUrls((snap.data || []).map(pickUser), ['avatar'])
 
-    const [pending, verified, rejected] = await Promise.all([
+    const [pendingRecords, pendingUsers, verified, rejected] = await Promise.all([
+      countOf(COLL_VERIFICATIONS, { status: 'pending' }),
       countOf(COLL_USERS, { verifyStatus: 'pending' }),
       countOf(COLL_USERS, { verifyStatus: 'verified' }),
       countOf(COLL_USERS, { verifyStatus: 'rejected' })
     ])
-    return { list, page, hasMore: list.length >= PAGE_SIZE, counts: { pending, verified, rejected } }
+    const pending = pendingRecords || pendingUsers
+    return { list: result.list, page, hasMore: result.hasMore, counts: { pending, verified, rejected } }
   },
 
   // =============================================================
@@ -240,6 +315,12 @@ module.exports = {
   },
 
   // 通过 / 驳回认证
+  //
+  // 新模型：只更新 verifications 集合中「openid + school」那一条记录（确定性
+  // _id），再把 users 上的扁平派生摘要按「at 最大、并列取最早插入」重新派生。
+  // p.school 未传时用 u.school（页面已改为把行上的 school 一并传上来，多校待审
+  // 记录可以精确审到对应学校）。集合里没有这条记录而 targetSchool 非空时，按
+  // 旧实现「老数据补一条」的语义 append 一条（createdAt = now，at 沿用 submittedAt）。
   async adminReview(ctx, p) {
     const openid = ctx.openid
     const target = p.openid
@@ -248,23 +329,25 @@ module.exports = {
     const u = await getUser(target)
     if (!u) throw bad('用户不存在', 'NOT_FOUND')
 
-    // 多校认证：只更新「这所学校」那条记录，再把扁平字段重新派生一次。
-    // 原来直接改扁平字段会把历史认证记录改脏（比如把另一所学校的认证也一起改状态）。
     const targetSchool = String(p.school || u.school || '')
-    let list = (u.verifications || []).slice()
-    let hit = false
-    list = list.map((v) => {
-      if (v.school !== targetSchool) return v
-      hit = true
-      return Object.assign({}, v, {
+    const now = Date.now()
+    const existing = await listVerificationsFor(target, u)
+    const list = existing.slice()
+    const idx = targetSchool ? list.findIndex((d) => d.school === targetSchool) : -1
+
+    if (idx >= 0) {
+      // 命中已有记录：更新状态 / 通过时间 / 驳回理由 / 审核信息
+      const rec = Object.assign({}, list[idx], {
         status: approve ? 'verified' : 'rejected',
-        verifiedAt: approve ? Date.now() : 0,
-        rejectReason: approve ? '' : reason
+        verifiedAt: approve ? now : 0,
+        rejectReason: approve ? '' : reason,
+        reviewedAt: now,
+        reviewedBy: openid
       })
-    })
-    // 老数据没有 verifications 数组：按扁平字段补一条，保证平滑迁移
-    if (!hit && targetSchool) {
-      list.push({
+      list[idx] = await saveVerification(target, rec)
+    } else if (targetSchool) {
+      // 老数据没有这条记录：按扁平字段补一条，append 到列表末尾
+      const saved = await saveVerification(target, {
         school: targetSchool,
         studentNo: u.studentNo || '',
         name: u.name || '',
@@ -273,16 +356,21 @@ module.exports = {
         wayText: u.verifyWayText || '',
         photo: u.verifyPhoto || '',
         status: approve ? 'verified' : 'rejected',
-        at: u.submittedAt || Date.now(),
-        verifiedAt: approve ? Date.now() : 0,
-        rejectReason: approve ? '' : reason
+        at: u.submittedAt || now,
+        verifiedAt: approve ? now : 0,
+        rejectReason: approve ? '' : reason,
+        reviewedAt: now,
+        reviewedBy: openid,
+        createdAt: now
       })
+      list.push(saved)
     }
 
+    // 刷新 users 派生摘要（与旧实现一致：derive 字段 + reviewedAt/reviewedBy；
+    // 不再写 users.verifications 数组）
     await db.collection(COLL_USERS).doc(target).update({
-      data: Object.assign({}, deriveVerify({ verifications: list }), {
-        verifications: list,
-        reviewedAt: Date.now(),
+      data: Object.assign({}, deriveVerifyFromList(list), {
+        reviewedAt: now,
         reviewedBy: openid
       })
     })
@@ -309,7 +397,8 @@ module.exports = {
     } catch (e) {
       snap = await db.collection(COLL_ACTS).where(where).skip(page * PAGE_SIZE).limit(PAGE_SIZE).get()
     }
-    const list = (snap.data || []).map(pickAct)
+    // owner 快照已删除：批量从 users 组装 owner 后再映射成 pickAct 行
+    const list = (await withOwners(snap.data || [])).map(pickAct)
     // 组局卡片上也有发布者头像，同一个存储权限问题，一并换临时链接
     const owners = await withTempUrls(
       list.map(function (a) { return { avatar: (a.owner && a.owner.avatar) || '' } }),
@@ -335,10 +424,12 @@ module.exports = {
       data: { status: 'cancelled', cancelledReason: reason, cancelledBy: 'admin', updatedAt: Date.now() }
     })
     const content = `你参与的「${act.title}」已被管理员下架：${reason}`
-    const owner = act.owner || {}
-    if (owner.openid && owner.openid !== openid) await addMessage(owner.openid, '组局被下架', content, id)
-    for (let i = 0; i < (act.participants || []).length; i++) {
-      const part = act.participants[i]
+    // 通知对象：ownerOpenid + activity_participants（未迁移旧文档退回快照数组）
+    const ownerId = ownerOpenidOf(act)
+    if (ownerId && ownerId !== openid) await addMessage(ownerId, '组局被下架', content, id)
+    const parts = await participantRowsOf(act)
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i]
       if (part.openid && part.openid !== openid) await addMessage(part.openid, '组局被下架', content, id)
     }
     return { done: true }
@@ -354,16 +445,23 @@ module.exports = {
     } catch (e) {
       snap = { data: [] }
     }
-    const list = (snap.data || []).map((f) => ({
-      _id: f._id,
-      roomId: f.roomId || '',
-      from: f.from || '',
-      nick: f.nick || '同学',
-      text: f.text || '',
-      label: f.label || 0,
-      suggest: f.suggest || '',
-      createdAt: f.createdAt || 0
-    }))
+    // chat_flags 不再存 nick 快照：按 from 批量查 users 组装（用户缺失时，
+    // 未迁移旧记录退回旧快照 f.nick，否则按旧默认 '同学'）
+    const rows = snap.data || []
+    const users = await fetchUsers(rows.map((f) => f.from))
+    const list = rows.map((f) => {
+      const u = users[f.from] || {}
+      return {
+        _id: f._id,
+        roomId: f.roomId || '',
+        from: f.from || '',
+        nick: u.nick ? u.nick : (f.nick || '同学'),
+        text: f.text || '',
+        label: f.label || 0,
+        suggest: f.suggest || '',
+        createdAt: f.createdAt || 0
+      }
+    })
     return { list, page, hasMore: list.length >= PAGE_SIZE }
   },
 
