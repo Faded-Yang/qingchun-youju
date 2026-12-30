@@ -9,7 +9,10 @@
 // =============================================================
 const { db, cfg, withColl } = require('../lib/db')
 const studentno = require('../lib/studentno')
-const { getUser, upsertVerification, deriveVerify, schoolIncr } = require('../lib/user')
+const {
+  getUser, withVerifications, listVerificationsFor, saveVerification,
+  deriveVerifyFromList, schoolIncr
+} = require('../lib/user')
 const { reportSubs } = require('../lib/notify')
 const { bad } = require('../errors')
 
@@ -71,11 +74,13 @@ module.exports = {
   // 与重构前「先 ensureUser 再 update、返回 update 前那份」的行为一致。
   async login(ctx) {
     await db.collection('users').doc(ctx.openid).update({ data: { lastLoginAt: Date.now() } }).catch(() => {})
-    return { profile: ctx.user }
+    // users 不再内嵌 verifications[]；响应形状保持不变：从 verifications 集合
+    // 查询后按旧元素字段组装（未认证用户没有该键，与旧实现一致）。
+    return { profile: await withVerifications(ctx.user) }
   },
 
   async getProfile(ctx) {
-    return { profile: ctx.user }
+    return { profile: await withVerifications(ctx.user) }
   },
 
   async updateProfile(ctx, p) {
@@ -87,7 +92,8 @@ module.exports = {
     if (typeof p.bio === 'string') data.bio = p.bio.trim().slice(0, 60)
     if (!data.nick) throw bad('昵称不能为空')
     await db.collection('users').doc(openid).update({ data })
-    return { profile: await getUser(openid) }
+    // updateProfile 的 profile 响应同样组装 verifications[]（旧 getUser 返回的文档带内嵌数组）
+    return { profile: await withVerifications(await getUser(openid)) }
   },
 
   // 上报一次性订阅授权结果（客户端 requestSubscribeMessage 为 accept 的模板）
@@ -182,7 +188,7 @@ module.exports = {
   // 提交认证：教育邮箱验证码 或 证件照片（二选一）
   async verify(ctx, p) {
     const openid = ctx.openid
-    // me 由 auth 中间件注入，下面 upsertVerification(me, ...) 要用它取已有的认证记录
+    // me 由 auth 中间件注入，下面要用它取已有的认证记录（未迁移时兜底旧内嵌数组）
     const me = ctx.user
 
     const name = String(p.name || '').trim().slice(0, 20)
@@ -293,28 +299,44 @@ module.exports = {
       rejectReason: ''
     }
 
-    const verifications = upsertVerification(me, record)
-    const data = Object.assign({}, deriveVerify({ verifications }), {
-      verifications,
-      updatedAt: now
-    })
+    // ---- 三种路径统一收口：先写认证记录（verifications 集合），再派生扁平字段 ----
+    // 旧实现把记录 upsert 进 users.verifications[] 并按 school 覆盖；现在落到
+    // 独立集合，_id = openid + '_' + school（确定性主键，同校覆盖），
+    // createdAt 保留首次进入列表的位置（adminReview 补录老数据时 at 可能更早，
+    // 但插入顺序在最后 —— 与旧数组 append 语义一致）。
+    const existingDocs = await listVerificationsFor(openid, me)
+    const prev = existingDocs.find((d) => d.school === school)
+    const saved = await saveVerification(openid, {
+      school,
+      studentNo: record.studentNo,
+      name: record.name,
+      major: record.major,
+      way: record.way,
+      wayText: record.wayText,
+      photo: record.photo,
+      status: record.status,
+      at: record.at,
+      verifiedAt: record.verifiedAt,
+      rejectReason: record.rejectReason,
+      reviewedAt: prev ? (prev.reviewedAt || 0) : 0,
+      reviewedBy: prev ? (prev.reviewedBy || '') : '',
+      createdAt: prev ? (prev.createdAt || now) : now
+    }, !prev && !isAuto)
+
+    // 合并后的记录列表（同校替换不改位置，新学校 append）
+    const list = existingDocs.slice()
+    const idx = list.findIndex((d) => d.school === school)
+    if (idx >= 0) list[idx] = saved
+    else list.push(saved)
+    const data = Object.assign({}, deriveVerifyFromList(list), { updatedAt: now })
     if (eduMail) data.eduMail = eduMail
 
     await db.collection('users').doc(openid).update({ data })
 
-    // 进入人工审核队列（教育邮箱自证 / 演示模式不需要）
-    //
-    // ⚠ 必须走 withColl：verifies 是本项目里**唯一**一个只在「证件认证」这条
-    //   分支才会第一次写入的集合。线上如果没在控制台预建它，第一个提交证件
-    //   的同学会拿到 -502005（DATABASE_COLLECTION_NOT_EXIST），前端看到的是
-    //   兜底的 SERVER_ERROR —— 差分测试的种子集合里带了 verifies，所以测不出来。
+    // 进入人工审核队列（教育邮箱自证 / 演示模式不需要）：
+    // 新模型里「待审记录」就是 verifications 里 status='pending' 的那条，
+    // 不再单独写旧 verifies 集合（旧队列的 code 字段无人读取，已废弃）。
     if (!isAuto) {
-      await withColl('verifies', (c) => c.add({
-        data: {
-          openid, name, school, major, studentNo,
-          code, photo: photo || '', way, status: 'pending', createdAt: now
-        }
-      }))
       return { verifyStatus: 'pending', verifyWay: way, message: '资料已提交，管理员审核通过后即可发布和报名' }
     }
 
