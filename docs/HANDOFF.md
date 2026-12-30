@@ -14,9 +14,10 @@
 > | `_research/ARCHITECTURE.md` | 想继续重构时读，含「为什么不做某些事」 |
 > | `_research/PAGE-PLAN.md` | 想新增/改写页面时读，含页面→内容块的映射与已知坑 |
 >
-> 最后更新：2026-12-17。代码状态：**v5（Apple 系）已上传 1.15.18**，等正式版审核。
-> 本轮（12-17）改动：移除 `wx.getFuzzyLocation` 调用（与 `getLocation` 互斥、提交审核被提示未配置）；
-> `requiredPrivateInfos` 补齐 6 个已获批接口；`permission.scope.userLocation.desc` 更新。详见 `docs/LEDGER-FULL.md` 末尾。
+> 最后更新：2026-12-31。代码状态：**v5（Apple 系）已上传 1.15.20**，等正式版审核（1.15.20 因个人主体不能做 UGC 类目被驳回，见 LEDGER）。
+> 本轮（12-31）改动：**数据库规范化重构真实落地（10 → 11 集合）** —— 新增 `activity_participants` / `verifications`，
+> 删除旧 `verifies`；activities 去 owner 快照与 participants 数组、chat / chat_flags 去昵称快照、users 去 verifications 数组；
+> 读时由 `lib/repo.js` 组装回旧响应。迁移脚本 `_tools/migrate-db.js`，字段/索引/兼容见 `docs/report/DATABASE.md` 与 `_tools/_db_redesign_notes.md`，详见 §14。
 
 ---
 
@@ -74,8 +75,12 @@ cloudfunctions/gateway/
 ├── errors.js       错误码表 + AppError + 响应信封
 ├── middleware/     context / auth / validate / ratelimit / logger（compose 管道）
 ├── actions/        user / activity / msg / geo / admin / chat —— 只写业务，签名 (ctx, payload)
-└── lib/            db / user / notify / format / amap / mailer
+└── lib/            db / schema / repo / user / notify / format / amap / mailer
 ```
+
+> **数据库（2026-12 重构后）**：云开发 **11 个集合** —— `users / activities / activity_participants / messages / schools / chat / chat_bans / chat_flags / verify_codes / verifications / admins`。
+> 集合名 / 索引 / 字段约束的单一来源是 `lib/schema.js`；`lib/repo.js` 负责读时组装（owner / participants）；
+> `lib/user.js` 负责 `verifications` 集合读写与 users 扁平派生摘要。字段表 / 索引 / 迁移见 `docs/report/DATABASE.md`。
 
 **统一响应信封**（前端只认这一种形状）：成功 `{ ok:true, data }`，失败 `{ ok:false, code, msg, hint? }`
 
@@ -204,6 +209,13 @@ $node = "C:\Users\95959\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\
 Get-ChildItem miniprogram-1 -Recurse -Include *.js | Where-Object { $_.FullName -notmatch 'node_modules' } | ForEach-Object { & $node --check $_.FullName }
 # 云函数全套（差分 / 路由 / 限流 / 真云 e2e）
 pwsh -File _tools\gwtest\run.ps1
+# 纯函数单测（98 用例）+ 静态门禁总入口
+pwsh -File _tools\unittest\run.ps1
+pwsh -File _tools\check-all.ps1
+# 数据库专项：schema 对账 / 迁移等价 / 新结构落库
+& $node _tools/db-schema.js --check
+& $node _tools/db-migrate-test.js
+& $node _tools/db-redesign-test.js
 # 服务层与错误码对账（注意：这个脚本在小程序目录下，不在根 _tools）
 & $node miniprogram-1\_tools/check-services.js
 # 页面级检查（三个页 agent 留下的）
@@ -309,7 +321,7 @@ wechatide -c DSH automation_evaluate --project miniprogram-1 --fn-source 'async 
 | **总体设计** | 分层架构（pages→blocks→services→api→云函数）、单向依赖、云端 router+middleware 管道、统一响应信封 | 本文件 §2、`_research/ARCHITECTURE.md` |
 | **详细设计** | 设计 token 三层架构（primitive→semantic→component）、内容块组件库的「按信息槽位数分 variant」、错误码表 45 条 | `_research/DESIGN-SPEC.md`、`styles/tokens.wxss` |
 | **实现与关键技术** | ① 四代 UI 演进（腾讯模板 → iOS 风格 → M3 → Apple 系）② 设计 token 编译器 ③ 云函数从 25 行扁平表重构成 router+middleware | `开发文档.md` 四章 + 本文件 §4 |
-| **测试（**这块最强**）** | **差分测试 170 用例 0 差异**（重构前后冻结副本对比「响应+落库副作用+外呼」）、**49 个真实链路用例**、**限流 8 组单测**、**真云写路径 e2e**（publish 真写库、join 真开事务、chatRoom 真建集合、chatSend 走真实内容安全 API） | `_tools/gwtest/` |
+| **测试（**这块最强**）** | **差分测试 178 用例 0 差异**（重构前后冻结副本对比「响应+订阅/邮件/内容安全外呼」；落库快照 @STORE 因数据库重构默认不判分）、**49 个真实链路用例**、**限流 8 组单测**、**真云写路径 e2e**（publish 真写库、join 真开事务、chatRoom 真建集合、chatSend 走真实内容安全 API） | `_tools/gwtest/` |
 | **踩坑与缺陷管理** | 十几个「静态检查查不出、只有截图/真机才发现」的 bug，每个都有现象→假设→实验→真因 | `开发文档.md` 五章、`docs/LEDGER-FULL.md` |
 | **项目管理** | 用 AI agent 协作开发的流程本身（并行 agent 的收益与代价、共享模拟器导致的验证不可信、写台账防上下文丢失） | 本文件 §9 |
 
@@ -319,7 +331,7 @@ wechatide -c DSH automation_evaluate --project miniprogram-1 --fn-source 'async 
 |---|---|
 | **用例图 / 用例描述** | 有功能清单但没有正式用例。建议按 4 个角色画：未认证学生 / 已认证学生 / 发起者 / 管理员 |
 | **UML 类图或组件图** | 可以把 §2 的分层图画成正式的组件图 |
-| **数据库设计（ER 图）** | 集合有 `users` / `activities` / `messages` / `schools` / `chat`，字段定义在 `cloudfunctions/gateway/lib/db.js` 与各 action 里 —— **需要整理成表结构 + ER 图** |
+| ~~**数据库设计（ER 图）**~~ ✅ 已完成（2026-12-31） | 规范化 **11 集合** + 字段表 + 索引建议 + ER 图 + 迁移脚本与兼容策略，见 `docs/report/DATABASE.md` 与 `_tools/_db_redesign_notes.md` |
 | **接口设计表** | 39 个云 action 的入参/出参/错误码，可从 `router.js` 的 schema 声明直接生成 —— **这是最容易补的一块，也是最能体现工程规范的** |
 | **正式测试用例表** | 把 `_tools/gwtest/` 里的用例整理成「编号/前置条件/步骤/预期/实际/结论」的表格 |
 | **项目计划与进度** | 可参考 `docs/LEDGER-FULL.md` 的时间线整理甘特图 |
@@ -489,6 +501,7 @@ C:\Users\95959\WeChatProjects\
 1. **`verifies` 集合漏了 `withColl` 懒建** —— 线上没在控制台预建该集合时，
    第一个提交证件认证的同学会拿到 -502005 → 前端显示兜底的 SERVER_ERROR。
    差分测试的种子集合里带了 verifies，所以**测不出来**。已包上 withColl。
+   （2026-12-31 起旧 `verifies` 集合已被 `verifications` 取代并删除，新集合都走 `withColl` / `onceColl` 兜底，见 §14。）
 2. **发布页首帧误判未认证**（见上表）。
 3. `utils/error.js` 码表实际 46 条（HANDOFF 原来写 45）。
 
@@ -666,3 +679,34 @@ C:\Users\95959\WeChatProjects\
 上线前「每个按钮都点一遍」比多看十张截图有用。
 > **一句话总结现状**：设计系统从「照抄 Apple」改成「按微信的原生语汇收敛」，
 > 代码、文档、测试、版本控制四件事已经对齐；剩下的是**上传、真机、深色**这三件只能由人/真机完成的事。
+
+---
+
+## 14. 数据库规范化重构（2026-12-31 落地）
+
+### 14.1 为什么改
+旧库是「10 集合 + 内嵌数组 + 快照」：`activities.participants[]`、`activities.owner` 快照、`users.verifications[]`、`chat.members/nick/avatar`、`chat_flags.nick`，外加只写不读的 `verifies` 队列。同一事实多处冗余、改名/换头像后快照与档案不一致、报名并发靠整数组读改写、认证事实两份来源。课程要求「重新设计数据库」，这次**在代码里真实落地**而不是只写报告。
+
+### 14.2 新结构（11 集合）
+- 新增 `activity_participants`（`_id = activityId + '_' + openid`，字段 activityId / openid / joinedAt）—— 报名关系 M:N 关联实体；
+- 新增 `verifications`（`_id = openid + '_' + school`，字段见 DATABASE.md §2.2）—— 旧 `users.verifications[]` + `verifies` 合并；
+- 删除 `verifies`（新代码不再读写；控制台可手工删集合）；
+- `activities` 去 `owner` / `participants`，留 `ownerOpenid` + 受控冗余 `count`（事务内维护，= 关联表条数，缺省 0），保留 `_openid`；
+- `chat` 只存 roomId/from/text/createdAt；`chat_flags` 去 nick；`users` 去 verifications 数组、保留扁平派生摘要；
+- 不变：`messages / schools / verify_codes / admins / chat_bans`（`schools.users/acts` 与 `activities.count` 声明为受控冗余 / 物化聚合）。
+
+单一定义来源 `gateway/lib/schema.js`；读时组装 `gateway/lib/repo.js`；认证读写 `gateway/lib/user.js`；迁移 `_tools/migrate-db.js`；字段/索引/兼容/残留全在 `docs/report/DATABASE.md` 与 `_tools/_db_redesign_notes.md`。
+
+### 14.3 兼容与迁移（先迁移再部署）
+- 响应契约**不变**：owner / participants / members / nick / 规则文案逐字节保持；只有 `pages/admin` 补了 `data-school` 把行上的 school 传给 `adminReview`（多校待审精确审核；不传仍退回 `u.school`）。
+- 迁移脚本 `_tools/migrate-db.js`：幂等、默认只读、`--apply` 才写、`--dry-run` / `--mock --seed` 离线演练；读快照 → 计划 → 执行 → 复跑校验。
+- 旧数据只读兜底：未迁移的 `owner/participants` 快照、`users.verifications[]`、旧 `chat.nick` / `chat_flags.nick` 仍能读；但 join/leave 不回写旧数组，**必须先迁移**。
+- 已知残留：旧 `users.verifications: []` 空数组账号迁移后 profile 不再返回空数组；扁平-only 老用户 profile 会多出 `verifications[]`；历史昵称/头像变动态；`verifies.code` 废弃；旧 `verifies` 集合需控制台手删；真云迁移未执行（无凭据，仅内存桩验证）。
+
+### 14.4 验证（2026-12-31 实跑）
+- `pwsh -File _tools\gwtest\run.ps1`：**178 用例 / 不一致 0**（响应 + 订阅/邮件/内容安全外呼；`@STORE` 落库快照默认不判分，`--db` 可显式看差异；`gwref` 未改、业务用例未删）。
+- `pwsh -File _tools\check-all.ps1`：PASS（5 个检查脚本 + 74 个 .js 语法；`check-services.js` 新增第 5 节 DB schema 对账）。
+- `pwsh -File _tools\unittest\run.ps1`：98/98、断言 265（新增薄包装 `run.ps1`）。
+- `routes.js` / `ratelimit.js`：全部通过。
+- `node _tools\db-migrate-test.js`：旧网关(旧结构) vs 新网关(迁移后) **48 动作响应+订阅外呼一致** + 迁移断言全过；`node _tools\db-redesign-test.js`：纯新代码 51/51 断言、落库集合 ⊆ 11。
+- 没做：真云迁移 / 真云 e2e（无凭据）；没有改任何报告生成脚本 / 报告正文 / 图（主 agent 负责）。
