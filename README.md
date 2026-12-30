@@ -16,6 +16,7 @@
 | 云开发环境 | `cloud1-d6gsbkl7h65486073` |
 | 小程序目录 | `miniprogram-1/`（微信开发者工具导入这一个目录） |
 | 云函数 | 单入口 `gateway`（39 个 action，router + middleware 管道） |
+| 数据库 | 云开发 **11 个集合**（规范化重构：`activity_participants` 报名关系 / `verifications` 认证记录；字段与索引见 `docs/report/DATABASE.md`） |
 | 页面 | 14 个 |
 | 规模 | 小程序端 ≈ 11k 行 + 云函数 ≈ 3k 行 |
 
@@ -48,7 +49,7 @@ WeChatProjects/
 │   ├── LEDGER-FULL.md           完整台账（死路 / 已验证事实 / 时间线）
 │   └── report/                  ★ 课程报告工程制品
 │       ├── INTERFACE.md         39 个云 action 接口表（脚本生成）
-│       ├── DATABASE.md          集合 + 字段 + ER 图
+│       ├── DATABASE.md          11 集合字段 / 索引 / ER 图 / 迁移与兼容
 │       ├── USECASES.md          4 角色 / 31 用例 + 用例图
 │       ├── TESTCASES.md         测试用例表（差分 / 路由 / 限流 / 真云 e2e）
 │       └── DESIGN.md            分层图 / 管道图 / 组件依赖图
@@ -93,9 +94,18 @@ cp miniprogram-1/cloudfunctions/gateway/config.local.example.js \
 #    图标 mask / --md- 残留 / services 对账 / 全部 js 语法）
 pwsh -File _tools\check-all.ps1
 
-# ② 云函数四道验证（差分 170 用例 / 路由断言 / 限流单测 / 真云 e2e）
+# ② 云函数四道验证（差分 178 用例 / 路由断言 / 限流单测 / 真云 e2e）
 pwsh -File _tools\gwtest\run.ps1
+
+# ③ 纯函数单测（98 用例）+ 数据库专项（schema 对账 / 迁移等价 / 新结构落库）
+pwsh -File _tools\unittest\run.ps1
+node _tools\db-schema.js --check
+node _tools\db-migrate-test.js
+node _tools\db-redesign-test.js
 ```
+
+> 数据库迁移脚本：`node _tools\migrate-db.js --dry-run`（只读计划）→ 核对后 `--apply`；
+> 离线演练 `--mock --seed _tools\migrate-seed-example.json`。字段 / 索引 / 兼容策略见 `docs/report/DATABASE.md` 与 `_tools/_db_redesign_notes.md`。
 
 为什么需要 ①：这个项目多次出现「`node --check` 过、微信编译也过，但运行时是坏的、
 只有截图才发现」的事故 —— 典型的是**整块 `.i-*` 图标定义被覆盖，全 app 图标变实心灰方块**。
@@ -146,7 +156,8 @@ $cli = "C:\Program Files (x86)\Tencent\微信web开发者工具\cli.bat"
 | 某个坑以前怎么解决的 | [docs/LEDGER-FULL.md](docs/LEDGER-FULL.md)（按关键词搜） |
 | 写课程报告 / 做 PPT | [miniprogram-1/开发文档.md](miniprogram-1/开发文档.md) + [docs/report/](docs/report/) |
 | **汇报分包（4 人）** | [docs/report/汇报分包/](docs/report/汇报分包/)（总览 + 4 份：封面 / 讲稿 / Q&A / 原文页） |
-| **完整项目报告（PDF）** | [docs/report/青春有局-小组项目报告.pdf](docs/report/青春有局-小组项目报告.pdf)（31 页，参照示范 PDF 排版） |
+| **完整项目报告（PDF，终验版）** | [docs/report/青春有局-小组项目报告.pdf](docs/report/青春有局-小组项目报告.pdf)（47 页；按 GB/T 7713.2—2022《学术论文编写规则》与 GB/T 7714—2015 排版，全黑白、三线表；含摘要 / Abstract / 参考文献；第 6 章为数据库规范化再设计） |
 | **第 7–13 题作业交付** | [docs/report/第7-13题/README.md](docs/report/第7-13题/README.md)（体系结构 / 界面设计 / 详细设计 / 数据模型 / 单元测试 / git / 组内互评） |
+| 数据库字段 / 索引 / 迁移 | [docs/report/DATABASE.md](docs/report/DATABASE.md) + [_tools/_db_redesign_notes.md](_tools/_db_redesign_notes.md) |
 | 改 UI 前 | [_research/DESIGN-SPEC.md](_research/DESIGN-SPEC.md) |
 | 改架构前 | [_research/ARCHITECTURE.md](_research/ARCHITECTURE.md)（含「为什么不做某些事」） |
