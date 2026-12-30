@@ -135,6 +135,7 @@
                   hover-start-time="0"
                   data-openid="{{item.openid}}"
                   data-nick="{{item.name || item.nick}}"
+                  data-school="{{item.school}}"
                   bindtap="reject"
                 >驳回</view>
                 <view
@@ -143,6 +144,7 @@
                   hover-start-time="0"
                   data-openid="{{item.openid}}"
                   data-nick="{{item.name || item.nick}}"
+                  data-school="{{item.school}}"
                   bindtap="approve"
                 >通过</view>
               </view>
