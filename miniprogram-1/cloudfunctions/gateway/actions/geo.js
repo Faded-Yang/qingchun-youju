@@ -9,6 +9,7 @@
 //                                            是纯冗余读，没有副作用）
 // =============================================================
 const { db, _ } = require('../lib/db')
+const { withOwners } = require('../lib/repo')
 const { lockOf } = require('../lib/format')
 const amap = require('../lib/amap')
 
@@ -106,12 +107,16 @@ module.exports = {
       .where(where)
       .limit(CANDIDATE_LIMIT)
       .get()
-    const all = snap.data || []
+    const raw = snap.data || []
 
     // 顺手补全历史数据的坐标（自愈；本轮的补全结果直接参与下面算距离）
     // 预算 1600ms：留出余量给 DB 查询与响应序列化，超了就这轮不补
-    const missing = all.filter((a) => !hasGeo(a)).slice(0, BACKFILL_PER_CALL)
+    const missing = raw.filter((a) => !hasGeo(a)).slice(0, BACKFILL_PER_CALL)
     if (missing.length) await backfill(missing, startedAt + 1600)
+
+    // owner 快照已删除：批量从 users 组装 owner（openid / nick / avatar / school），
+    // 再做可见性门禁与 project（project 只取 nickname/avatar 与 count）
+    const all = await withOwners(raw)
 
     const items = all
       .filter(hasGeo)
