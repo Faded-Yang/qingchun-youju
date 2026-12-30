@@ -2,7 +2,9 @@
 
 > **汇报分包（4 人，各一份独立 PDF）**：`docs/report/汇报分包/`（`00-汇报分工总览.pdf` + 四份 `01-…`~`04-…`；含封面、讲稿、Q&A、原文对应页）
 >
-> **完整报告成稿（PDF，31 页）**：`docs/report/青春有局-小组项目报告.pdf`（含封面 / 目录 / 9 章 / 附录，排版参照老师给的示范 PDF；docx 源文件在同目录，可用 `_tools/gen-report-pdf.py` 重生成）。
+> **终验版完整报告（PDF，47 页）**：`docs/report/青春有局-小组项目报告.pdf`（封面 / 摘要 / Abstract / 目录 / 9 章 / 参考文献 / 附录；按 GB/T 7713.2—2022《学术论文编写规则》与 GB/T 7714—2015 排版，全黑白、三线表；docx 源文件在同目录，可用 `_tools/gen-report-pdf.py` 重生成）。
+>
+> **数据库已按终验要求重构**：10 个集合 → **11 个集合**（新增 `activity_participants`、`verifications`，删除 `verifies`，去掉内嵌数组与跨表快照；代码、迁移脚本与测试见 `_tools/db-schema.js`、`_tools/migrate-db.js`、`_tools/db-migrate-test.js`、`_tools/db-redesign-test.js`）。第 7 题、第 10 题等初验文档中「10 个集合 + 内嵌数组 / 快照」为初验版本描述，以 `docs/report/DATABASE.md` 与主报告第 6 章为准。
 
 > 项目：**青春有局**（校园组局微信小程序）｜ 微信原生小程序 + 微信云开发
 > 本文件夹是作业第 7–13 题的完整答题材料；第 1–6 题的材料在上一级 `docs/report/`（需求调查报告、用例图、活动图、优先级分析等）。
