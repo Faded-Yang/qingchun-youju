@@ -14,7 +14,7 @@
 > | `_research/ARCHITECTURE.md` | 想继续重构时读，含「为什么不做某些事」 |
 > | `_research/PAGE-PLAN.md` | 想新增/改写页面时读，含页面→内容块的映射与已知坑 |
 >
-> 最后更新：2026-12-31。代码状态：**v5（Apple 系）已上传 1.15.20**，等正式版审核（1.15.20 因个人主体不能做 UGC 类目被驳回，见 LEDGER）。
+> 最后更新：2026-12-31。代码状态：**v5（Apple 系）已上传 1.16.0**（含数据库 11 集合重构与真云迁移），正式版仍受个人主体不能做 UGC 类目限制（待主体变更后重新提交，见 LEDGER）。
 > 本轮（12-31）改动：**数据库规范化重构真实落地（10 → 11 集合）** —— 新增 `activity_participants` / `verifications`，
 > 删除旧 `verifies`；activities 去 owner 快照与 participants 数组、chat / chat_flags 去昵称快照、users 去 verifications 数组；
 > 读时由 `lib/repo.js` 组装回旧响应。迁移脚本 `_tools/migrate-db.js`，字段/索引/兼容见 `docs/report/DATABASE.md` 与 `_tools/_db_redesign_notes.md`，详见 §14。
