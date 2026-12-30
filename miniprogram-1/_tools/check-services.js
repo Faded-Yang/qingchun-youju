@@ -9,11 +9,13 @@
 // 「操作不存在」；云函数抛一个码表没登记的 code，用户只看到兜底文案。
 // 这两种错都必须在上线前被机械地找出来，不能靠人肉 grep。
 //
-// 检查 4 件事：
+// 检查 5 件事：
 //   1. services/*.js 里用到的 action 都能在 cloudfunctions/gateway/actions/*.js 找到
 //   2. cloudfunctions 会抛的 code 都在 utils/error.js 的码表里
 //   3. pages/ 里出现过的 code 字面量都在码表里（防止迁移动到一半漏掉分支）
 //   4. 所有新模块能在 CommonJS 下正确加载（wx 打桩，纯 require 冒烟）
+//   5. 数据库 schema 对账（2026-12 新增）：11 集合引用 / 索引声明 / 旧集合 verifies 不再被访问
+//      —— 实现在 _tools/db-schema.js，子进程跑 --check，失败计入本脚本失败
 // =============================================================
 const fs = require('fs')
 const path = require('path')
@@ -217,7 +219,26 @@ function main() {
   const unused = Object.keys(CODES).filter(function (c) { return !allUsed[c] })
   console.log('  ' + (unused.length ? unused.join(' ') : '（无）'))
 
-  head('5) CommonJS 冒烟（wx 打桩，只 require + 断言导出是函数）')
+  // -----------------------------------------------------------------
+  // 6. 数据库 schema 对账（2026-12 重构新增）
+  //    11 个集合 / 索引声明 / 旧集合 verifies 不再被访问 / 旧字段不再被写。
+  //    实现在 _tools/db-schema.js，这里用子进程跑它的 --check，失败时把明细带出来。
+  // -----------------------------------------------------------------
+  head('5) DB schema 对账（11 集合 / 索引 / 旧字段）')
+  const cp = require('child_process')
+  const schemaTool = path.join(ROOT, '..', '_tools', 'db-schema.js')
+  if (!fs.existsSync(schemaTool)) {
+    fail('找不到 ' + rel(schemaTool))
+  } else {
+    try {
+      cp.execFileSync(process.execPath, [schemaTool, '--check'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+      ok('DB schema 对账通过（gateway 集合引用 ∈ 11 集合、无 verifies 访问、要求索引齐全）')
+    } catch (e) {
+      fail('DB schema 对账未通过：\n' + String((e.stdout || '') + (e.stderr || '')).slice(0, 3000))
+    }
+  }
+
+  head('6) CommonJS 冒烟（wx 打桩，只 require + 断言导出是函数）')
   return smoke()
 }
 
